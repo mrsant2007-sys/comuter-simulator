@@ -1,0 +1,4013 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Commuter Simulator 3D — Update v2.2 (Tahap 3 + Tahap 4: Semua Jalur &amp; Bandara)</title>
+  <!-- Tailwind CSS untuk UI modern responsif (Desktop & HP) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 dari CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #090e1a;
+      font-family: 'Inter', sans-serif; color: #f8fafc;
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: rgba(11, 18, 33, 0.80);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+    .btn-3d {
+      transition: transform 0.08s ease, filter 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .btn-3d:active { transform: scale(0.93); }
+    .pulse-alert { animation: pulseAlert 0.7s infinite alternate; }
+    @keyframes pulseAlert {
+      from { opacity: 0.82; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1.03); }
+    }
+    .scroll-thin::-webkit-scrollbar { width: 5px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.38); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <!-- Kanvas 3D Three.js -->
+  <div id="canvas-container"></div>
+
+  <!-- ==================== MENU UTAMA & PILIHAN RUTE (TAHAP 3 + 4) ==================== -->
+  <div id="main-menu" class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+    <div class="w-full max-w-5xl glass rounded-3xl p-4 sm:p-6 border border-slate-700/70 my-auto max-h-[95vh] overflow-y-auto scroll-thin">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3.5 border-b border-slate-700/60">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              Update v2.2 • Tahap 3 + Tahap 4 (9 Jalur)
+            </span>
+            <span id="menu-osm-badge" class="px-2.5 py-0.5 text-[10px] font-mono-tech font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              Memvalidasi data stasiun...
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Commuter Simulator 3D <span class="text-sky-400 text-base sm:text-xl font-bold">Jabodetabek, Bandara &amp; Merak</span>
+          </h1>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Semua stasiun dari peta lampiran + Rute Bandara Soekarno-Hatta (Tipe A &amp; Tipe B) + status berhenti/lewat/nonaktif tanpa penalti keliru.
+          </p>
+        </div>
+
+        <!-- Pengaturan Awal: Jam Sibuk & Cuaca -->
+        <div class="flex flex-wrap gap-1.5 sm:flex-col sm:items-end">
+          <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-[11px]">
+            <button onclick="setDemandProfile('pagi')" id="prof-pagi" class="px-2 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 cursor-pointer">🌅 Pagi 07:30</button>
+            <button onclick="setDemandProfile('siang')" id="prof-siang" class="px-2 py-1 rounded-lg font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">☀️ Siang 13:00</button>
+            <button onclick="setDemandProfile('sore')" id="prof-sore" class="px-2 py-1 rounded-lg font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">🌇 Sore 17:30</button>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-[11px]">
+            <button onclick="setWeather('clear')" id="wea-clear" class="px-2.5 py-1 rounded-lg font-bold bg-sky-500 text-slate-950 cursor-pointer">☀️ Cerah</button>
+            <button onclick="setWeather('rain')" id="wea-rain" class="px-2.5 py-1 rounded-lg font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">🌧️ Hujan Deras</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKSI 1: 7 JALUR KRL COMMUTER LINE (BERLISTRIK LAA — DIREKTORI DINAMIS DARI OSM_DATASET) -->
+      <div class="mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-300">
+            ⚡ Layanan KRL Commuter Line (7 Jalur • EMU 4 Kereta • Rel Ganda • Listrik LAA)
+          </h2>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">Semua stasiun peta lampiran • Pass/Nonaktif bebas penalti</span>
+        </div>
+        <div id="menu-krl-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- SEKSI 2: KERETA BANDARA SOEKARNO-HATTA (TAHAP 4) -->
+      <div class="mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-indigo-300">
+            ✈️ Layanan Kereta Bandara Soekarno-Hatta (Listrik LAA • 5 Stasiun • Pilihan Rangkaian)
+          </h2>
+          <span class="text-[10px] text-indigo-200/80 hidden sm:inline">Atap Rangka Baja Melengkung di St. Soekarno-Hatta</span>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-gradient-to-r from-indigo-950/85 via-slate-900/90 to-sky-950/80 border border-indigo-400/50 flex flex-col gap-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-indigo-500 text-white text-[10px] font-extrabold">BANDARA • LAA • 5 STASIUN</span>
+                <span class="text-[10px] text-indigo-200 font-semibold">4 Kereta [estimasi] • Livery Generik</span>
+              </div>
+              <div class="text-base font-bold text-white mt-1">Manggarai &rarr; BNI City (Sudirman Baru) &rarr; Duri &rarr; Batu Ceper &rarr; Bandara Soekarno-Hatta</div>
+              <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                Layanan ekspres bandara berlistrik LAA dengan 2 pilihan rangkaian baru (Tipe A &amp; Tipe B) dan kanopi rangka baja melengkung di terminus Soekarno-Hatta.
+              </p>
+            </div>
+            <button onclick="startGame('bandara', { rollingStock: state.selectedAirportStock })" class="btn-3d shrink-0 py-3 px-5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white font-extrabold text-xs sm:text-sm cursor-pointer">
+              ✈️ Kemudikan Kereta Bandara
+            </button>
+          </div>
+
+          <!-- Pilihan Rangkaian Bandara (Tipe A vs Tipe B) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-indigo-500/30">
+            <button onclick="setAirportStock('bandara_a')" id="stock-bandara_a" class="text-left p-2.5 rounded-xl border-2 border-orange-400 bg-slate-900/90 cursor-pointer transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-white">Tipe A — Bandara Express A (4 Kereta)</span>
+                <span class="px-1.5 py-0.5 rounded bg-red-500/25 text-red-300 text-[9px] font-bold">AKTIF</span>
+              </div>
+              <p class="text-[10px] text-slate-300 mt-0.5">Bodi putih, strip oranye samping, skirt depan merah, kopel terlihat. [estimasi]</p>
+            </button>
+            <button onclick="setAirportStock('bandara_b')" id="stock-bandara_b" class="text-left p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 hover:bg-slate-900/90 cursor-pointer transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-white">Tipe B — Bandara Express B (4 Kereta)</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold">PILIH</span>
+              </div>
+              <p class="text-[10px] text-slate-300 mt-0.5">Putih dengan sisi depan abu-biru, strip oranye di tepi samping, skirt abu gelap. [estimasi]</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKSI 3: KERETA LOKAL MERAK (DIESEL NON-LAA — TERPISAH SECARA KETAT) -->
+      <div class="mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-orange-300">
+            🛢️ Layanan Kereta Lokal Non-Listrik (Khusus Lintas Rangkasbitung – Merak)
+          </h2>
+          <span class="text-[10px] text-orange-200/80 hidden sm:inline">CC 201 TIDAK masuk Tanah Abang</span>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-gradient-to-r from-orange-950/85 via-slate-900/90 to-sky-950/75 border border-orange-500/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-orange-500 text-slate-950 text-[10px] font-extrabold">LOKAL MERAK • DIESEL CC 201 + 4 K3</span>
+              <span class="text-[10px] text-orange-300 font-semibold">11 Stasiun • Rel Tunggal + Siding • Tanpa LAA</span>
+            </div>
+            <div class="text-base font-bold text-white mt-1">Rangkasbitung &rarr; Serang &rarr; Cilegon &rarr; Merak</div>
+            <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              Rangkasbitung • Catang • Jambubaru • Cikeusal • Walantaka • Serang • Karangantu • Tonjongbaru • Cilegon • Krenceng • Merak. Throttle 0–8 bertingkat, pipa rem udara 5.0 bar.
+            </p>
+          </div>
+          <button onclick="startGame('merak')" class="btn-3d shrink-0 py-3 px-5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
+            🚂 Kemudikan CC 201 + K3
+          </button>
+        </div>
+      </div>
+
+      <!-- Kontrol & Atribusi Wajib OSM -->
+      <div class="mt-4 pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div>
+          <strong class="text-slate-200">Kontrol:</strong>
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-sky-300">W/S</kbd> Throttle •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-amber-300">A/D</kbd> Rem •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-rose-300">Space</kbd> Darurat •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-emerald-300">O</kbd> Pintu •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-yellow-300">H</kbd> Klakson •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-purple-300">C</kbd> Kamera •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-cyan-300">M</kbd> Debug •
+          <kbd class="px-1 py-0.5 rounded bg-slate-800 text-slate-200">R</kbd> Ulang
+        </div>
+        <div class="text-slate-300 font-semibold whitespace-nowrap">
+          &copy; OpenStreetMap contributors (ODbL)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HUD PERMAINAN ==================== -->
+  <div id="game-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2 sm:p-3">
+    <!-- BARIS ATAS HUD -->
+    <div class="flex flex-wrap items-start justify-between gap-1.5 sm:gap-2">
+      <!-- Info Rute, Stasiun Berikutnya, Gradien & Kepadatan -->
+      <div class="glass rounded-2xl px-3 py-2 pointer-events-auto min-w-[200px] max-w-[65vw] sm:max-w-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span id="hud-route-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-500 text-slate-950">JALUR HIJAU</span>
+          <span id="hud-score" class="text-xs font-mono-tech font-bold text-amber-300">Skor: 1000</span>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[10px] text-slate-400 uppercase">Stasiun Berikutnya</div>
+            <div id="hud-next-station" class="text-sm sm:text-base font-extrabold text-white truncate">Palmerah</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] text-slate-400 uppercase">Jarak</div>
+            <div id="hud-station-dist" class="text-sm sm:text-base font-mono-tech font-bold text-sky-300">1.10 km</div>
+          </div>
+        </div>
+        <div class="mt-1 pt-1 border-t border-slate-700/60 flex items-center justify-between gap-2 text-[10px] sm:text-[11px]">
+          <span class="text-slate-300">Gradien: <strong id="hud-grade" class="font-mono-tech text-white">0.0‰</strong></span>
+          <span id="hud-crowd-badge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">👥 Sedang (48%)</span>
+        </div>
+      </div>
+
+      <!-- Sinyal Blok & Batas Kecepatan -->
+      <div class="glass rounded-2xl px-2.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+        <div class="flex flex-col items-center gap-1 bg-slate-950/90 px-1.5 py-1.5 rounded-xl border border-slate-700">
+          <span id="sig-red" class="w-2.5 h-2.5 rounded-full bg-rose-950"></span>
+          <span id="sig-yellow" class="w-2.5 h-2.5 rounded-full bg-amber-950"></span>
+          <span id="sig-green" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        </div>
+        <div>
+          <div class="text-[9px] text-slate-400 uppercase">Batas</div>
+          <div class="flex items-baseline gap-1">
+            <span id="hud-speed-limit" class="text-lg sm:text-2xl font-mono-tech font-extrabold text-white">75</span>
+            <span class="text-[9px] text-slate-400">km/j</span>
+          </div>
+          <div id="hud-signal-text" class="text-[10px] font-bold text-emerald-400">Hijau (Aman)</div>
+        </div>
+      </div>
+
+      <!-- Tombol Utilitas Kanan Atas -->
+      <div class="flex flex-wrap items-center justify-end gap-1 pointer-events-auto ml-auto sm:ml-0">
+        <button onclick="cycleCamera()" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-100 cursor-pointer" title="Kamera (C)">
+          🎥 <span id="hud-cam-label" class="hidden md:inline">Kabin</span>
+        </button>
+        <button onclick="toggleWeather()" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-100 cursor-pointer" title="Cuaca">
+          <span id="hud-weather-icon">☀️</span>
+        </button>
+        <button onclick="cycleDemandProfile()" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-amber-200 cursor-pointer" title="Jam Sibuk">
+          <span id="hud-time-label">07:30</span>
+        </button>
+        <button onclick="toggleDebugOverlay()" id="btn-debug" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-cyan-300 cursor-pointer" title="OSM & AI Debug (M)">
+          🛠️ <span class="hidden sm:inline">Debug</span>
+        </button>
+        <button onclick="toggleMute()" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-100 cursor-pointer" title="Suara">
+          <span id="hud-mute-icon">🔊</span>
+        </button>
+        <button onclick="restartRoute()" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-100 cursor-pointer" title="Ulang (R)">
+          ↺
+        </button>
+        <button onclick="openMenu()" class="btn-3d glass px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-100 cursor-pointer">
+          ☰
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL DEBUG OVERLAY (OSM + AI + GPU MEMORY + BLOK SINYAL + FPS) -->
+    <div id="debug-overlay" class="hidden pointer-events-auto self-end mt-1.5 glass rounded-2xl p-3 w-72 sm:w-80 border border-cyan-400/45 text-[11px] font-mono-tech text-slate-200">
+      <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700/70">
+        <span class="font-bold text-cyan-300">OSM &amp; AI DEBUG OVERLAY</span>
+        <span id="dbg-fps" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">60 FPS</span>
+      </div>
+      <div class="space-y-1 text-[10px]">
+        <div class="flex justify-between"><span class="text-slate-400">Dataset Ver:</span><span id="dbg-osm-ver" class="text-white">osm-2026.12.02</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Sumber Data:</span><span id="dbg-osm-val" class="text-amber-300">0 OSM | 132 Approx</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Overrides Aktif:</span><span id="dbg-osm-ovr" class="text-sky-300">5 Patch Manual</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">GPU Memory:</span><span id="dbg-gpu-mem" class="text-teal-300">0 Geo | 0 Tex</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Kereta AI Aktif:</span><span id="dbg-ai-count" class="text-amber-300">24 (LOD0: 2 | LOD1: 22)</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Tabrakan / Deadlock:</span><span id="dbg-ai-safe" class="text-emerald-300">0 Tabrakan | 0 Recov</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Penumpang (Peron/Kabin):</span><span id="dbg-pax" class="text-purple-300">120 / 85</span></div>
+      </div>
+      <!-- Mini Peta Blok Sinyal -->
+      <div class="mt-2 pt-1.5 border-t border-slate-700/70">
+        <div class="text-[9px] text-slate-400 mb-1 uppercase">Status Blok Sinyal Jalur Aktif:</div>
+        <div id="dbg-blocks-bar" class="flex gap-1 h-2.5 w-full"></div>
+      </div>
+      <div class="mt-1.5 text-[9px] text-slate-400 text-right">&copy; OpenStreetMap contributors (ODbL)</div>
+    </div>
+
+    <!-- AREA TENGAH: PENGUMUMAN STASIUN, PERINGATAN, BOARDING & TRANSIT -->
+    <div class="flex flex-col items-center gap-1.5 my-auto pointer-events-none px-2">
+      <!-- Banner Pengumuman Stasiun (Announcement) -->
+      <div id="hud-announcement" class="hidden px-4 py-2 rounded-2xl bg-slate-950/90 border border-sky-400/60 text-sky-100 text-xs sm:text-sm font-semibold shadow-2xl text-center max-w-md">
+        🔊 Stasiun berikutnya: Palmerah. Pintu sebelah kiri akan dibuka.
+      </div>
+
+      <!-- Banner Peringatan Kritis -->
+      <div id="hud-alert-banner" class="hidden px-4 py-1.5 rounded-full bg-rose-600/95 border border-rose-300/70 text-white text-xs sm:text-sm font-extrabold shadow-xl pulse-alert text-center">
+        ⚠️ PERINGATAN!
+      </div>
+
+      <!-- Toast Info -->
+      <div id="hud-toast" class="hidden px-3.5 py-1 rounded-full glass border-emerald-400/50 text-emerald-200 text-xs font-semibold text-center">
+        Info
+      </div>
+
+      <!-- Panel Naik-Turun Penumpang & Ketepatan Berhenti -->
+      <div id="hud-station-panel" class="hidden glass rounded-2xl px-4 py-2.5 w-64 sm:w-80 border border-emerald-400/55 text-center">
+        <div id="hud-station-status" class="text-xs font-bold text-emerald-300">Tiba di Stasiun! Buka Pintu (O)</div>
+        <div id="hud-stop-accuracy" class="text-[10px] text-slate-300 mt-0.5">Jarak ke marka STOP: 0.0 m</div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-1.5 border border-slate-700">
+          <div id="hud-dwell-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-100" style="width: 0%;"></div>
+        </div>
+        <div id="hud-dwell-text" class="text-[11px] text-slate-300 mt-1 font-mono-tech">0.0 / 8.0 dtk</div>
+      </div>
+
+      <!-- Tombol Cepat Transit di Stasiun Rangkasbitung -->
+      <button id="btn-quick-switch" onclick="switchServiceAtRangkas()" class="hidden pointer-events-auto btn-3d px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-extrabold text-xs shadow-xl cursor-pointer">
+        🔄 Transit di Rangkasbitung
+      </button>
+    </div>
+
+    <!-- BARIS BAWAH HUD: THROTTLE, SPEEDOMETER & REM -->
+    <div class="flex flex-col gap-1">
+      <div class="flex items-end justify-between gap-2 w-full">
+        <!-- Kiri: Klakson, Pintu & Throttle -->
+        <div class="pointer-events-auto flex flex-col gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <button onmousedown="startHorn()" onmouseup="stopHorn()" onmouseleave="stopHorn()" ontouchstart="event.preventDefault(); startHorn();" ontouchend="event.preventDefault(); stopHorn();" class="btn-3d glass px-3 py-2 rounded-xl bg-amber-500/20 border-amber-400/50 text-amber-300 font-extrabold text-xs cursor-pointer">
+              📯 S35
+            </button>
+            <button onclick="toggleDoors()" class="btn-3d glass px-3 py-2 rounded-xl bg-sky-500/20 border-sky-400/50 text-sky-200 font-extrabold text-xs cursor-pointer">
+              🚪 <span id="hud-door-btn-text">Pintu</span>
+            </button>
+          </div>
+
+          <div class="glass rounded-2xl p-2 flex flex-col items-center gap-1 min-w-[100px] sm:min-w-[122px]">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Throttle</div>
+            <div id="hud-throttle-val" class="text-xs sm:text-sm font-mono-tech font-extrabold text-white">Netral</div>
+            <div class="flex gap-1.5 w-full">
+              <button onclick="adjustThrottle(-1)" class="btn-3d flex-1 py-2 sm:py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-base cursor-pointer">−</button>
+              <button onclick="adjustThrottle(1)" class="btn-3d flex-1 py-2 sm:py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base cursor-pointer">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tengah: Speedometer, Pipa Rem / Dinamis & Info Kereta -->
+        <div class="glass rounded-2xl px-3 sm:px-5 py-2 flex flex-col items-center pointer-events-auto min-w-[130px] sm:min-w-[195px]">
+          <div class="flex items-baseline gap-1">
+            <span id="hud-speed" class="text-3xl sm:text-4xl font-mono-tech font-extrabold text-white leading-none">0</span>
+            <span class="text-[10px] font-semibold text-slate-400">km/j</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="hud-speed-bar" class="h-full bg-sky-400" style="width: 0%;"></div>
+          </div>
+          <!-- Bar Pipa Rem (CC 201) atau Gaya Rem Dinamis (KRL) -->
+          <div class="w-full mt-1.5">
+            <div class="flex justify-between text-[9px] font-mono-tech">
+              <span id="hud-brake-bar-label" class="text-sky-300">Rem Dinamis</span>
+              <span id="hud-brake-bar-val" class="text-slate-200">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+              <div id="hud-brake-bar-fill" class="h-full bg-sky-400" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="hud-train-tag" class="mt-1 text-[9px] sm:text-[10px] text-slate-300 font-semibold truncate max-w-[175px]">
+            EMU 205 • Pintu Tertutup
+          </div>
+        </div>
+
+        <!-- Kanan: Rem Darurat & Rem Servis -->
+        <div class="pointer-events-auto flex flex-col gap-1.5 items-end">
+          <button onclick="triggerEmergencyBrake()" class="btn-3d w-full px-2.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 border border-rose-300/60 text-white font-extrabold text-[11px] cursor-pointer">
+            🛑 DARURAT
+          </button>
+
+          <div class="glass rounded-2xl p-2 flex flex-col items-center gap-1 min-w-[100px] sm:min-w-[122px]">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-amber-300">Rem Servis</div>
+            <div id="hud-brake-val" class="text-xs sm:text-sm font-mono-tech font-extrabold text-white">Lepas</div>
+            <div class="flex gap-1.5 w-full">
+              <button onclick="adjustBrake(-1)" class="btn-3d flex-1 py-2 sm:py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-base cursor-pointer">−</button>
+              <button onclick="adjustBrake(1)" class="btn-3d flex-1 py-2 sm:py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base cursor-pointer">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Footer Atribusi OSM Mini -->
+      <div class="text-center text-[9px] text-slate-300/75 tracking-wide">
+        &copy; OpenStreetMap contributors (ODbL) • <span id="hud-adhesion-mini">Rel Kering</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL SELESAI DINAS / TRANSIT RANGKASBITUNG ==================== -->
+  <div id="finish-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="w-full max-w-md glass rounded-3xl p-5 sm:p-6 border border-emerald-400/50 text-center">
+      <div id="modal-icon" class="text-4xl mb-1.5">🚉</div>
+      <h2 id="modal-title" class="text-xl font-extrabold text-white">Dinas Selesai!</h2>
+      <p id="modal-desc" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
+
+      <!-- Rincian 4 Metrik Evaluasi Masinis -->
+      <div class="grid grid-cols-2 gap-2 my-4 p-3 rounded-2xl bg-slate-900/85 border border-slate-700/70 text-xs text-left">
+        <div>
+          <div class="text-[10px] text-slate-400">Ketepatan Jadwal</div>
+          <div id="eval-schedule" class="font-mono-tech font-bold text-emerald-300">100%</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400">Kehalusan Rem</div>
+          <div id="eval-smooth" class="font-mono-tech font-bold text-sky-300">100%</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400">Rata-rata Offset STOP</div>
+          <div id="eval-stop" class="font-mono-tech font-bold text-amber-300">2.1 m</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400">Total Skor Akhir</div>
+          <div id="eval-total" class="font-mono-tech font-extrabold text-white text-sm">1450</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="modal-primary-btn" class="btn-3d w-full py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
+          Lanjutkan
+        </button>
+        <button onclick="openMenu()" class="btn-3d w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer">
+          Kembali ke Menu Pilihan Rute
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIKA UTAMA SIMULATOR 3D (TAHAP 3 + 4) ==================== -->
+  <script>
+    // =========================================================================
+    // HELPER PEMBANGUN DAFTAR STASIUN & PJL (TAHAP 3A)
+    // =========================================================================
+    function buildStationsList(prefix, items, spacing = 860) {
+      return items.map((item, idx) => ({
+        id: `st_${prefix}_${idx}`,
+        name: item.name,
+        dist: 80 + idx * spacing,
+        src: item.src || 'approx',
+        service: item.service || 'stop',
+        importance: item.importance || (item.hub ? 1.7 : 1.1),
+        elevated: !!item.elevated,
+        landmark: item.landmark || null,
+        hub: item.hub || null,
+        hasNamboBranch: !!item.hasNamboBranch,
+        siding: !!item.siding,
+        isStart: idx === 0,
+        isTerminal: idx === items.length - 1
+      }));
+    }
+
+    function buildAutoCrossings(stations, skipElevated = true) {
+      const list = [];
+      for (let i = 0; i < stations.length - 1; i++) {
+        if (skipElevated && (stations[i].elevated || stations[i + 1].elevated)) continue;
+        const mid = Math.round((stations[i].dist + stations[i + 1].dist) * 0.5);
+        if (i % 2 === 0) list.push(mid);
+      }
+      return list;
+    }
+
+    // =========================================================================
+    // PILAR 1: OSM_DATASET LENGKAP — SEMUA 9 JALUR (TAHAP 3 + TAHAP 4)
+    // =========================================================================
+    const _hijauSt = buildStationsList('hj', [
+      { name: 'Tanah Abang', hub: 'TANAH_ABANG', landmark: 'tanah_abang', importance: 1.9 },
+      { name: 'Palmerah', importance: 1.3 },
+      { name: 'Kebayoran', importance: 1.4 },
+      { name: 'Pondok Ranji', importance: 1.2 },
+      { name: 'Jurang Mangu', importance: 1.3 },
+      { name: 'Sudimara', importance: 1.3 },
+      { name: 'Rawa Buntu', importance: 1.4 },
+      { name: 'Serpong', importance: 1.5 },
+      { name: 'Cisauk', importance: 1.2 },
+      { name: 'Cicayur', importance: 1.0 },
+      { name: 'Parung Panjang', importance: 1.5 },
+      { name: 'Cilejit', importance: 1.0 },
+      { name: 'Daru', importance: 0.9 },
+      { name: 'Tenjo', importance: 0.9 },
+      { name: 'Tigaraksa', importance: 1.1 },
+      { name: 'Cikoya', importance: 0.9 },
+      { name: 'Maja', importance: 1.1 },
+      { name: 'Citeras', importance: 0.9 },
+      { name: 'Rangkasbitung', hub: 'RANGKASBITUNG', landmark: 'rangkasbitung', importance: 1.7 }
+    ], 820);
+
+    const _merahSt = buildStationsList('mr', [
+      { name: 'Jakarta Kota', hub: 'JAKARTA_KOTA', landmark: 'jakarta_kota', importance: 1.9 },
+      { name: 'Jayakarta', elevated: true, importance: 1.1 },
+      { name: 'Mangga Besar', elevated: true, importance: 1.2 },
+      { name: 'Sawah Besar', elevated: true, importance: 1.2 },
+      { name: 'Juanda', elevated: true, importance: 1.4 },
+      { name: 'Gambir', elevated: true, service: 'pass', importance: 0.8 },
+      { name: 'Gondangdia', elevated: true, importance: 1.3 },
+      { name: 'Cikini', elevated: true, importance: 1.3 },
+      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.2 },
+      { name: 'Tebet', importance: 1.5 },
+      { name: 'Cawang', importance: 1.5 },
+      { name: 'Duren Kalibata', importance: 1.3 },
+      { name: 'Pasar Minggu Baru', importance: 1.2 },
+      { name: 'Pasar Minggu', importance: 1.5 },
+      { name: 'Tanjung Barat', importance: 1.4 },
+      { name: 'Lenteng Agung', importance: 1.3 },
+      { name: 'Univ. Pancasila', importance: 1.3 },
+      { name: 'Univ. Indonesia', importance: 1.5 },
+      { name: 'Pondok Cina', importance: 1.4 },
+      { name: 'Depok Baru', importance: 1.5 },
+      { name: 'Depok', importance: 1.6 },
+      { name: 'Citayam', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.6 },
+      { name: 'Bojong Gede', importance: 1.5 },
+      { name: 'Cilebut', importance: 1.4 },
+      { name: 'Bogor', importance: 1.9 }
+    ], 780);
+
+    const _biruSt = buildStationsList('br', [
+      { name: 'Jakarta Kota', hub: 'JAKARTA_KOTA', landmark: 'jakarta_kota', importance: 1.9 },
+      { name: 'Jayakarta', elevated: true, importance: 1.1 },
+      { name: 'Mangga Besar', elevated: true, importance: 1.2 },
+      { name: 'Sawah Besar', elevated: true, importance: 1.2 },
+      { name: 'Juanda', elevated: true, importance: 1.4 },
+      { name: 'Gambir', elevated: true, service: 'pass', importance: 0.8 },
+      { name: 'Gondangdia', elevated: true, importance: 1.3 },
+      { name: 'Cikini', elevated: true, importance: 1.3 },
+      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.2 },
+      { name: 'Jatinegara', hub: 'JATINEGARA', importance: 1.8 },
+      { name: 'Cipinang', service: 'pass', importance: 0.6 },
+      { name: 'Klender', importance: 1.3 },
+      { name: 'Buaran', importance: 1.3 },
+      { name: 'Klender Baru', importance: 1.3 },
+      { name: 'Cakung', importance: 1.4 },
+      { name: 'Kranji', importance: 1.4 },
+      { name: 'Bekasi', importance: 1.8 },
+      { name: 'Bekasi Timur', importance: 1.4 },
+      { name: 'Tambun', importance: 1.4 },
+      { name: 'Cibitung', importance: 1.2 },
+      { name: 'Cikarang', importance: 1.6 }
+    ], 800);
+
+    const _kuningSt = buildStationsList('kn', [
+      { name: 'Bogor', importance: 1.9 },
+      { name: 'Cilebut', importance: 1.4 },
+      { name: 'Bojong Gede', importance: 1.5 },
+      { name: 'Citayam', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.6 },
+      { name: 'Depok', importance: 1.6 },
+      { name: 'Depok Baru', importance: 1.5 },
+      { name: 'Pondok Cina', importance: 1.4 },
+      { name: 'Univ. Indonesia', importance: 1.5 },
+      { name: 'Univ. Pancasila', importance: 1.3 },
+      { name: 'Lenteng Agung', importance: 1.3 },
+      { name: 'Tanjung Barat', importance: 1.4 },
+      { name: 'Pasar Minggu', importance: 1.5 },
+      { name: 'Pasar Minggu Baru', importance: 1.2 },
+      { name: 'Duren Kalibata', importance: 1.3 },
+      { name: 'Cawang', importance: 1.5 },
+      { name: 'Tebet', importance: 1.5 },
+      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.2 },
+      { name: 'Mampang', service: 'pass', importance: 0.6 },
+      { name: 'Sudirman', importance: 1.8 },
+      { name: 'Karet', importance: 1.3 },
+      { name: 'Tanah Abang', hub: 'TANAH_ABANG', landmark: 'tanah_abang', importance: 1.9 },
+      { name: 'Duri', hub: 'DURI', importance: 1.7 },
+      { name: 'Angke', importance: 1.3 },
+      { name: 'Kampung Bandan', hub: 'KAMPUNG_BANDAN', importance: 1.5 },
+      { name: 'Rajawali', service: 'inactive', importance: 0.5 },
+      { name: 'Kemayoran', importance: 1.2 },
+      { name: 'Pasar Senen', importance: 1.6 },
+      { name: 'Gang Sentiong', importance: 1.1 },
+      { name: 'Kramat', importance: 1.1 },
+      { name: 'Pondok Jati', importance: 1.1 },
+      { name: 'Jatinegara', hub: 'JATINEGARA', importance: 1.8 }
+    ], 760);
+
+    const _cokelatSt = buildStationsList('ck', [
+      { name: 'Duri', hub: 'DURI', importance: 1.7 },
+      { name: 'Grogol', importance: 1.2 },
+      { name: 'Pesing', importance: 1.2 },
+      { name: 'Taman Kota', importance: 1.1 },
+      { name: 'Bojong Indah', importance: 1.1 },
+      { name: 'Rawa Buaya', importance: 1.3 },
+      { name: 'Kali Deres', importance: 1.3 },
+      { name: 'Poris', importance: 1.2 },
+      { name: 'Batu Ceper', hub: 'BATU_CEPER', importance: 1.5 },
+      { name: 'Tanah Tinggi', importance: 1.2 },
+      { name: 'Tangerang', importance: 1.7 }
+    ], 880);
+
+    const _pinkSt = buildStationsList('pk', [
+      { name: 'Jakarta Kota', hub: 'JAKARTA_KOTA', landmark: 'jakarta_kota', importance: 1.8 },
+      { name: 'Kampung Bandan', hub: 'KAMPUNG_BANDAN', importance: 1.4 },
+      { name: 'Ancol', importance: 1.2 },
+      { name: 'Tanjung Priok', importance: 1.6 }
+    ], 1120);
+
+    const _namboSt = buildStationsList('nb', [
+      { name: 'Citayam', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.6 },
+      { name: 'Pondok Rajeg', service: 'pass', importance: 0.7 },
+      { name: 'Cibinong', importance: 1.4 },
+      { name: 'Gunung Putri', service: 'pass', importance: 0.7 },
+      { name: 'Nambo', importance: 1.3 }
+    ], 1080);
+
+    const _bandaraSt = buildStationsList('bd', [
+      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.0 },
+      { name: 'BNI City (Sudirman Baru)', importance: 1.7 },
+      { name: 'Duri', hub: 'DURI', importance: 1.6 },
+      { name: 'Batu Ceper', hub: 'BATU_CEPER', importance: 1.4 },
+      { name: 'Bandara Soekarno-Hatta', landmark: 'soekarno_hatta', importance: 1.9 }
+    ], 1380);
+
+    const _merakSt = buildStationsList('mk', [
+      { name: 'Rangkasbitung', hub: 'RANGKASBITUNG', landmark: 'rangkasbitung', siding: true, importance: 1.7 },
+      { name: 'Catang', siding: true, importance: 0.8 },
+      { name: 'Jambubaru', siding: false, importance: 0.7 },
+      { name: 'Cikeusal', siding: true, importance: 0.9 },
+      { name: 'Walantaka', siding: false, importance: 0.8 },
+      { name: 'Serang', siding: true, importance: 1.5 },
+      { name: 'Karangantu', siding: false, importance: 0.8 },
+      { name: 'Tonjongbaru', siding: false, importance: 0.7 },
+      { name: 'Cilegon', siding: true, importance: 1.4 },
+      { name: 'Krenceng', siding: false, importance: 0.9 },
+      { name: 'Merak', landmark: 'merak', siding: true, importance: 1.6 }
+    ], 1080);
+
+    const OSM_DATASET = {
+      snapshotDate: '2026-12-02',
+      version: 'map-v2.2-approx',
+      attribution: '© OpenStreetMap contributors (ODbL)',
+      hubs: {
+        JAKARTA_KOTA:   { id: 'node/hub_jakk', name: 'Jakarta Kota',   lines: ['merah', 'biru', 'pink'], demandWeight: 1.9 },
+        KAMPUNG_BANDAN: { id: 'node/hub_kpb',  name: 'Kampung Bandan', lines: ['kuning', 'pink'], demandWeight: 1.5 },
+        DURI:           { id: 'node/hub_du',   name: 'Duri',           lines: ['kuning', 'cokelat', 'bandara'], demandWeight: 1.8 },
+        TANAH_ABANG:    { id: 'node/hub_thb',  name: 'Tanah Abang',    lines: ['hijau', 'kuning'], demandWeight: 1.9 },
+        MANGGARAI:      { id: 'node/hub_mri',  name: 'Manggarai',      lines: ['merah', 'biru', 'kuning', 'bandara'], demandWeight: 2.3 },
+        JATINEGARA:     { id: 'node/hub_jng',  name: 'Jatinegara',     lines: ['biru', 'kuning'], demandWeight: 1.7 },
+        CITAYAM:        { id: 'node/hub_cta',  name: 'Citayam',        lines: ['merah', 'kuning', 'nambo'], branch: 'Nambo', demandWeight: 1.6 },
+        BATU_CEPER:     { id: 'node/hub_bpr',  name: 'Batu Ceper',     lines: ['cokelat', 'bandara'], demandWeight: 1.5 },
+        RANGKASBITUNG:  { id: 'node/hub_rk',   name: 'Rangkasbitung',  lines: ['hijau', 'merak'], transferType: 'KRL_TO_DIESEL', demandWeight: 1.7 }
+      },
+      routes: {
+        hijau: {
+          id: 'hijau',
+          name: 'Jalur Hijau (Rangkasbitung Line)',
+          menuSubtitle: 'Tanah Abang → Rangkasbitung',
+          menuDesc: '19 stasiun lengkap (Tanah Abang s.d. Rangkasbitung). Berakhir di hub transit Merak.',
+          shortBadge: 'JALUR HIJAU • KRL',
+          badgeClass: 'bg-emerald-500 text-slate-950',
+          cardBorder: 'border-emerald-500/45 from-emerald-950/80',
+          btnClass: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
+          lineHex: 0x10b981,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 75,
+          sceneryStyle: 'suburban_west',
+          length: _hijauSt[_hijauSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 68, freq1: 0.24, ampX2: 32, freq2: 0.12, ampY: 4.5 },
+          stations: _hijauSt,
+          crossings: buildAutoCrossings(_hijauSt)
+        },
+        merah: {
+          id: 'merah',
+          name: 'Jalur Merah (Bogor Line)',
+          menuSubtitle: 'Jakarta Kota → Manggarai → Bogor',
+          menuDesc: '25 titik peta (24 berhenti + Gambir tidak berhenti). Jalur layang kota & hub Manggarai.',
+          shortBadge: 'JALUR MERAH • KRL',
+          badgeClass: 'bg-rose-500 text-white',
+          cardBorder: 'border-rose-500/45 from-rose-950/75',
+          btnClass: 'bg-rose-500 hover:bg-rose-400 text-white',
+          lineHex: 0xf43f5e,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 75,
+          sceneryStyle: 'urban_south',
+          length: _merahSt[_merahSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 55, freq1: 0.21, ampX2: 28, freq2: 0.11, ampY: 5.8 },
+          stations: _merahSt,
+          crossings: buildAutoCrossings(_merahSt)
+        },
+        biru: {
+          id: 'biru',
+          name: 'Jalur Biru (Bekasi / Cikarang Line)',
+          menuSubtitle: 'Jakarta Kota → Manggarai → Jatinegara → Cikarang',
+          menuDesc: '21 titik peta (19 berhenti; Gambir & Cipinang tidak berhenti). Lintas utama timur.',
+          shortBadge: 'JALUR BIRU • KRL',
+          badgeClass: 'bg-sky-500 text-slate-950',
+          cardBorder: 'border-sky-500/45 from-sky-950/80',
+          btnClass: 'bg-sky-500 hover:bg-sky-400 text-slate-950',
+          lineHex: 0x0ea5e9,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 75,
+          sceneryStyle: 'urban_east',
+          length: _biruSt[_biruSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 72, freq1: 0.25, ampX2: 36, freq2: 0.14, ampY: 3.6 },
+          stations: _biruSt,
+          crossings: buildAutoCrossings(_biruSt)
+        },
+        kuning: {
+          id: 'kuning',
+          name: 'Jalur Kuning (Loop Line)',
+          menuSubtitle: 'Bogor → Manggarai → Tanah Abang → Kp. Bandan → Jatinegara',
+          menuDesc: '31 titik peta (29 berhenti; Mampang lewat, Rajawali tidak aktif). Penuh stasiun transit.',
+          shortBadge: 'JALUR KUNING • KRL',
+          badgeClass: 'bg-amber-400 text-slate-950',
+          cardBorder: 'border-amber-400/50 from-amber-950/75',
+          btnClass: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
+          lineHex: 0xfacc15,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 75,
+          sceneryStyle: 'urban_south',
+          length: _kuningSt[_kuningSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 64, freq1: 0.22, ampX2: 30, freq2: 0.11, ampY: 4.2 },
+          stations: _kuningSt,
+          crossings: buildAutoCrossings(_kuningSt)
+        },
+        cokelat: {
+          id: 'cokelat',
+          name: 'Jalur Cokelat (Tangerang Line)',
+          menuSubtitle: 'Duri → Batu Ceper → Tangerang',
+          menuDesc: '11 stasiun lengkap (Duri, Grogol, Pesing, Taman Kota, s.d. Tangerang).',
+          shortBadge: 'JALUR COKELAT • KRL',
+          badgeClass: 'bg-amber-700 text-white',
+          cardBorder: 'border-amber-700/60 from-amber-950/80',
+          btnClass: 'bg-amber-600 hover:bg-amber-500 text-white',
+          lineHex: 0xb45309,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 70,
+          sceneryStyle: 'suburban_west',
+          length: _cokelatSt[_cokelatSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 50, freq1: 0.22, ampX2: 24, freq2: 0.13, ampY: 2.6 },
+          stations: _cokelatSt,
+          crossings: buildAutoCrossings(_cokelatSt)
+        },
+        pink: {
+          id: 'pink',
+          name: 'Jalur Pink (Tanjung Priok Line)',
+          menuSubtitle: 'Jakarta Kota → Kampung Bandan → Ancol → Tanjung Priok',
+          menuDesc: '4 stasiun lengkap lintas pesisir utara Jakarta.',
+          shortBadge: 'JALUR PINK • KRL',
+          badgeClass: 'bg-pink-500 text-white',
+          cardBorder: 'border-pink-500/50 from-pink-950/75',
+          btnClass: 'bg-pink-500 hover:bg-pink-400 text-white',
+          lineHex: 0xec4899,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 70,
+          sceneryStyle: 'urban_east',
+          length: _pinkSt[_pinkSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 42, freq1: 0.26, ampX2: 18, freq2: 0.14, ampY: 2.0 },
+          stations: _pinkSt,
+          crossings: buildAutoCrossings(_pinkSt)
+        },
+        nambo: {
+          id: 'nambo',
+          name: 'Cabang Nambo (Nambo Branch)',
+          menuSubtitle: 'Citayam → Cibinong → Nambo',
+          menuDesc: '5 titik peta (3 berhenti; Pondok Rajeg & Gunung Putri tidak berhenti).',
+          shortBadge: 'CABANG NAMBO • KRL',
+          badgeClass: 'bg-yellow-500 text-slate-950',
+          cardBorder: 'border-yellow-500/45 from-yellow-950/70',
+          btnClass: 'bg-yellow-500 hover:bg-yellow-400 text-slate-950',
+          lineHex: 0xeab308,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'krl_emu',
+          baseSpeedLimit: 68,
+          sceneryStyle: 'suburban_west',
+          length: _namboSt[_namboSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 60, freq1: 0.24, ampX2: 26, freq2: 0.12, ampY: 5.0 },
+          stations: _namboSt,
+          crossings: buildAutoCrossings(_namboSt)
+        },
+        bandara: {
+          id: 'bandara',
+          name: 'Rute Bandara Soekarno-Hatta',
+          menuSubtitle: 'Manggarai → BNI City → Duri → Batu Ceper → Bandara Soekarno-Hatta',
+          menuDesc: '5 stasiun ekspres berlistrik LAA dengan rangkaian Tipe A / Tipe B.',
+          shortBadge: 'BANDARA • LAA',
+          badgeClass: 'bg-indigo-500 text-white',
+          cardBorder: 'border-indigo-500/50 from-indigo-950/80',
+          btnClass: 'bg-indigo-500 hover:bg-indigo-400 text-white',
+          lineHex: 0x6366f1,
+          electrified: true,
+          doubleTrack: true,
+          rollingStock: 'bandara_a',
+          baseSpeedLimit: 85,
+          sceneryStyle: 'urban_east',
+          length: _bandaraSt[_bandaraSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 58, freq1: 0.20, ampX2: 28, freq2: 0.11, ampY: 3.4 },
+          stations: _bandaraSt,
+          crossings: buildAutoCrossings(_bandaraSt)
+        },
+        merak: {
+          id: 'merak',
+          name: 'Kereta Lokal Merak (CC 201 + K3)',
+          menuSubtitle: 'Rangkasbitung → Serang → Cilegon → Merak',
+          menuDesc: '11 stasiun rel tunggal non-listrik + sepur belok persilangan.',
+          shortBadge: 'LOKAL MERAK • DIESEL',
+          badgeClass: 'bg-orange-500 text-slate-950',
+          cardBorder: 'border-orange-500/50 from-orange-950/80',
+          btnClass: 'bg-orange-500 hover:bg-orange-400 text-slate-950',
+          lineHex: 0xf97316,
+          electrified: false,        // WAJIB: Non-listrik (Tanpa LAA)
+          doubleTrack: false,        // WAJIB: Rel tunggal + passing sidings
+          rollingStock: 'cc201_k3',  // WAJIB: Hanya CC 201 + K3
+          baseSpeedLimit: 68,
+          sceneryStyle: 'rural_banten',
+          length: _merakSt[_merakSt.length - 1].dist + 200,
+          curveSeed: { ampX1: 95, freq1: 0.20, ampX2: 48, freq2: 0.10, ampY: 7.4 },
+          stations: _merakSt,
+          crossings: buildAutoCrossings(_merakSt, false)
+        }
+      }
+    };
+
+    const OSM_OVERRIDES = [
+      { id: 'ovr_01', route: 'merah', stationId: 'st_mr_8', field: 'elevated', value: true, note: 'Peron layang Bogor Line Manggarai' },
+      { id: 'ovr_02', route: 'hijau', stationId: 'st_hj_0', field: 'platformOffset', value: 0.15, note: 'Penyelarasan tepi peron Tanah Abang' },
+      { id: 'ovr_03', route: 'merak', stationId: 'st_mk_5', field: 'sidingLength', value: 260, note: 'Sepur belok persilangan St. Serang' },
+      { id: 'ovr_04', route: 'merak', stationId: 'st_mk_8', field: 'sidingLength', value: 260, note: 'Sepur belok persilangan St. Cilegon' },
+      { id: 'ovr_05', route: 'merah', stationId: 'st_mr_21', field: 'hasNamboBranch', value: true, note: 'Percabangan visual lintas Nambo di Citayam' }
+    ];
+
+    // =========================================================================
+    // SPESIFIKASI ROLLING STOCK (KRL EMU, BANDARA TIPE A, BANDARA TIPE B, CC 201)
+    // =========================================================================
+    const TRAIN_SPECS = {
+      krl_emu: {
+        label: 'EMU COMMUTER 205 (4 Kereta)',
+        type: 'krl',
+        cars: 4,
+        mass: 136000,
+        maxNotch: 5,
+        maxBrake: 5,
+        maxTractiveN: 192000,
+        maxPowerW: 2250000,
+        maxBrakeN: 185000,
+        maxSpeedKmh: 88,
+        davisA: 1950,
+        davisB: 44,
+        davisC: 4.9,
+        airBrake: false,
+        baseDwell: 5.5,
+        doorFlowRate: 6.8,
+        capacity: 520,
+        adhesionMassRatio: 0.65
+      },
+      bandara_a: {
+        label: 'BANDARA EXPRESS TIPE A (4 Kereta [est.])',
+        type: 'krl',
+        cars: 4,
+        mass: 142000,         // [estimasi] 4 kereta EMU bandara
+        maxNotch: 5,
+        maxBrake: 5,
+        maxTractiveN: 198000, // [estimasi] akselerasi halus bertenaga
+        maxPowerW: 2450000,   // [estimasi] ~2.45 MW
+        maxBrakeN: 190000,
+        maxSpeedKmh: 95,      // [estimasi] kecepatan dinas bandara lebih tinggi
+        davisA: 1850,
+        davisB: 41,
+        davisC: 4.4,
+        airBrake: false,
+        baseDwell: 6.0,
+        doorFlowRate: 5.2,
+        capacity: 320,        // [estimasi] konfigurasi kursi penuh bandara
+        adhesionMassRatio: 0.65
+      },
+      bandara_b: {
+        label: 'BANDARA EXPRESS TIPE B (4 Kereta [est.])',
+        type: 'krl',
+        cars: 4,
+        mass: 146000,         // [estimasi] 4 kereta seri bandara generasi baru
+        maxNotch: 5,
+        maxBrake: 5,
+        maxTractiveN: 204000, // [estimasi]
+        maxPowerW: 2550000,   // [estimasi] ~2.55 MW
+        maxBrakeN: 194000,
+        maxSpeedKmh: 98,      // [estimasi]
+        davisA: 1820,
+        davisB: 40,
+        davisC: 4.2,
+        airBrake: false,
+        baseDwell: 6.0,
+        doorFlowRate: 5.4,
+        capacity: 340,        // [estimasi]
+        adhesionMassRatio: 0.68
+      },
+      cc201_k3: {
+        label: 'CC 201 + 4 K3 EKONOMI',
+        type: 'merak',
+        cars: 5,
+        mass: 242000,
+        maxNotch: 8,
+        maxBrake: 5,
+        maxTractiveN: 164000,
+        maxPowerW: 1350000,
+        maxBrakeN: 140000,
+        maxSpeedKmh: 76,
+        davisA: 3450,
+        davisB: 64,
+        davisC: 6.5,
+        airBrake: true,
+        baseDwell: 8.5,
+        doorFlowRate: 3.1,
+        capacity: 380,
+        adhesionMassRatio: 0.35
+      }
+    };
+
+    let osmValidationReport = {
+      valid: true, connectivityGaps: 0, totalStations: 0,
+      osmCount: 0, approxCount: 0, overridesApplied: 0, boundaryCheck: 'PASS'
+    };
+
+    // Perbaikan B11 + Badge jujur approx vs osm (Tahap 3 & 4)
+    function applyAndValidateOSMData() {
+      let applied = 0;
+      OSM_OVERRIDES.forEach((ovr) => {
+        const r = OSM_DATASET.routes[ovr.route];
+        if (!r) return;
+        const st = r.stations.find((s) => s.id === ovr.stationId);
+        if (st) {
+          st[ovr.field] = ovr.value;
+          applied++;
+        }
+      });
+
+      let gaps = 0;
+      let totalSt = 0;
+      let osmCount = 0;
+      let approxCount = 0;
+      let boundaryPass = true;
+
+      Object.values(OSM_DATASET.routes).forEach((route) => {
+        const spec = TRAIN_SPECS[route.rollingStock];
+        // Perbaikan B11: validasi berdasar spec.type, tidak terkunci pada 'krl_emu'
+        if (!spec) {
+          boundaryPass = false;
+        } else if (route.electrified) {
+          if (spec.type !== 'krl') boundaryPass = false;
+        } else {
+          if (spec.type !== 'merak') boundaryPass = false;
+        }
+
+        let prevDist = -1;
+        route.stations.forEach((st) => {
+          totalSt++;
+          if (st.src === 'osm') osmCount++;
+          else approxCount++;
+
+          if (st.dist <= prevDist || st.dist > route.length) gaps++;
+          prevDist = st.dist;
+        });
+      });
+
+      osmValidationReport = {
+        valid: gaps === 0 && boundaryPass,
+        connectivityGaps: gaps,
+        totalStations: totalSt,
+        osmCount,
+        approxCount,
+        overridesApplied: applied,
+        boundaryCheck: boundaryPass ? 'PASS' : 'FAIL'
+      };
+
+      const badge = document.getElementById('menu-osm-badge');
+      if (badge) {
+        badge.textContent = `Data ${OSM_DATASET.version} • ${osmCount} OSM / ${approxCount} Approx (${gaps} Celah • ${osmValidationReport.boundaryCheck})`;
+        badge.className = approxCount > 0
+          ? 'px-2.5 py-0.5 text-[10px] font-mono-tech font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'px-2.5 py-0.5 text-[10px] font-mono-tech font-bold rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40';
+      }
+    }
+
+    const DEMAND_PROFILES = {
+      pagi:  { key: 'pagi',  label: '07:30', name: 'Puncak Pagi',  mult: 1.48, sky: 0xfde68a, fog: 0xfef3c7, sunColor: 0xfff1c1, sunInt: 1.05, hemiSky: 0xbae6fd, hemiGnd: 0x4d7c0f, sunPos: [120, 65, 80] },
+      siang: { key: 'siang', label: '13:00', name: 'Siang Normal', mult: 0.78, sky: 0x7dd3fc, fog: 0xbae6fd, sunColor: 0xffffff, sunInt: 1.15, hemiSky: 0xe0f2fe, hemiGnd: 0x3f6212, sunPos: [60, 160, 40] },
+      sore:  { key: 'sore',  label: '17:30', name: 'Puncak Sore',  mult: 1.78, sky: 0xfb923c, fog: 0xfdba74, sunColor: 0xffedd5, sunInt: 0.95, hemiSky: 0xfed7aa, hemiGnd: 0x365314, sunPos: [-130, 48, -60] }
+    };
+
+    // =========================================================================
+    // VARIABEL GLOBAL THREE.JS & STATUS SIMULASI
+    // =========================================================================
+    let scene, camera, renderer, clock;
+    let worldGroup = null;
+    let trainGroup = null;
+    let rainSystem = null;
+    let sunLight, hemiLight;
+    let routeCurve = null;
+    let routeLengthActual = 8400;
+
+    let trainCars = [];
+    let trainDoorMeshes = [];
+    let exhaustParticles = [];
+    let signalBlocks = [];
+    let crossingObjects = [];
+    let aiTrains = [];
+    let aiMeshPoolKRL = [];
+    let aiMeshPoolMerak = [];
+    let activeCollisionPairs = new Set();
+
+    let platformPaxTorso = null, platformPaxHead = null;
+    let platformPaxData = [];
+    let cabinPaxMesh = null;
+    let cabinPaxLocalOffsets = [];
+
+    let fpsFrames = 0, fpsTimer = 0, currentFPS = 60;
+
+    const state = {
+      running: false,
+      routeKey: 'hijau',
+      routeReversed: false,
+      selectedAirportStock: 'bandara_a',
+      activeRollingStock: 'krl_emu',
+      route: null,
+      spec: null,
+      demandKey: 'pagi',
+      weather: 'clear',
+      dist: 80,
+      speed: 0,
+      throttle: 0,
+      dieselRpm: 0,
+      brake: 0,
+      emergency: false,
+      brakePipeBar: 5.0,
+      targetPipeBar: 5.0,
+      grade: 0,
+      wheelSlip: false,
+      cameraMode: 0,
+      camYaw: 0,
+      camPitch: 0,
+      doorsOpen: false,
+      doorAnim: 0,
+      nextStationIdx: 1,
+      stationServiced: {},
+      stationAnnounced: {},
+      dwellTarget: 8.0,
+      dwellProgress: 0,
+      stationBoardingCount: 0,
+      cabinPassengers: 180,
+      score: 1000,
+      scheduleScore: 100,
+      smoothScore: 100,
+      stopOffsets: [],
+      violations: 0,
+      elapsedTime: 0,
+      nextStationETA: 75,
+      speedLimit: 75,
+      activeSignal: 'green',
+      overspeedCooldown: 0,
+      spadTriggered: {},
+      deadlockRecoveries: 0,
+      aiCollisions: 0,
+      debugOpen: false,
+      muted: false,
+      finished: false,
+      lastRailClickDist: 0
+    };
+
+    let isDraggingCam = false, lastPointerX = 0, lastPointerY = 0;
+
+    // =========================================================================
+    // RENDER MENU DINAMIS SEMUA JALUR KRL & PILIHAN RANGKAIAN BANDARA
+    // =========================================================================
+    function renderKRLMenuCards() {
+      const grid = document.getElementById('menu-krl-grid');
+      if (!grid) return;
+      const krlOrder = ['hijau', 'merah', 'biru', 'kuning', 'cokelat', 'pink', 'nambo'];
+      grid.innerHTML = krlOrder.map((rk) => {
+        const r = OSM_DATASET.routes[rk];
+        const stopCount = r.stations.filter((s) => s.service === 'stop').length;
+        const passCount = r.stations.filter((s) => s.service !== 'stop').length;
+        const stMeta = passCount > 0 ? `${r.stations.length} titik (${stopCount} berhenti)` : `${r.stations.length} stasiun`;
+        return `
+          <div class="rounded-2xl p-3 bg-gradient-to-br ${r.cardBorder} to-slate-900/90 border flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md ${r.badgeClass} text-[10px] font-extrabold">${r.shortBadge}</span>
+                <span class="text-[10px] text-slate-300 font-mono-tech font-semibold">${stMeta}</span>
+              </div>
+              <div class="text-sm font-bold text-white mt-1.5 leading-snug">${r.menuSubtitle}</div>
+              <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${r.menuDesc}</p>
+            </div>
+            <button onclick="startGame('${rk}')" class="btn-3d mt-2.5 w-full py-2 rounded-xl ${r.btnClass} font-extrabold text-xs cursor-pointer">
+              ▶ Kemudikan ${r.name.split(' (')[0]}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setAirportStock(stockKey) {
+      state.selectedAirportStock = stockKey;
+      ['bandara_a', 'bandara_b'].forEach((k) => {
+        const btn = document.getElementById(`stock-${k}`);
+        if (!btn) return;
+        const active = k === stockKey;
+        btn.className = active
+          ? 'text-left p-2.5 rounded-xl border-2 border-orange-400 bg-slate-900/90 cursor-pointer transition'
+          : 'text-left p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 hover:bg-slate-900/90 cursor-pointer transition';
+        const pill = btn.querySelector('span:last-child');
+        if (pill) {
+          pill.textContent = active ? 'AKTIF' : 'PILIH';
+          pill.className = active
+            ? 'px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-300 text-[9px] font-bold'
+            : 'px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold';
+        }
+      });
+    }
+
+    // =========================================================================
+    // SISTEM AUDIO WEB AUDIO API
+    // =========================================================================
+    const audio = {
+      ctx: null, master: null,
+      osc1: null, osc2: null, filter: null, trGain: null,
+      horn1: null, horn2: null, hornGain: null,
+      noiseBuf: null, ready: false,
+
+      init() {
+        if (this.ready) {
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = state.muted ? 0 : 0.42;
+          this.master.connect(this.ctx.destination);
+
+          const nLen = this.ctx.sampleRate * 1.2;
+          this.noiseBuf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+          const ch = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < nLen; i++) ch[i] = Math.random() * 2 - 1;
+
+          this.osc1 = this.ctx.createOscillator();
+          this.osc2 = this.ctx.createOscillator();
+          this.filter = this.ctx.createBiquadFilter();
+          this.filter.type = 'lowpass';
+          this.trGain = this.ctx.createGain();
+          this.trGain.gain.value = 0.001;
+
+          this.osc1.connect(this.filter);
+          this.osc2.connect(this.filter);
+          this.filter.connect(this.trGain);
+          this.trGain.connect(this.master);
+          this.osc1.start();
+          this.osc2.start();
+
+          this.horn1 = this.ctx.createOscillator();
+          this.horn2 = this.ctx.createOscillator();
+          const hFilt = this.ctx.createBiquadFilter();
+          hFilt.type = 'lowpass';
+          hFilt.frequency.value = 1350;
+          this.hornGain = this.ctx.createGain();
+          this.hornGain.gain.value = 0;
+          this.horn1.type = 'sawtooth';
+          this.horn2.type = 'sawtooth';
+          this.horn1.connect(hFilt);
+          this.horn2.connect(hFilt);
+          hFilt.connect(this.hornGain);
+          this.hornGain.connect(this.master);
+          this.horn1.start();
+          this.horn2.start();
+
+          this.ready = true;
+          this.configureForSpec(state.spec ? state.spec.type : 'krl');
+        } catch (e) {
+          console.warn('Web Audio fallback:', e);
+        }
+      },
+
+      configureForSpec(type) {
+        if (!this.ready) return;
+        const t = this.ctx.currentTime;
+        if (type === 'krl') {
+          this.osc1.type = 'triangle';
+          this.osc2.type = 'sine';
+          this.filter.frequency.setValueAtTime(950, t);
+          this.horn1.frequency.setValueAtTime(392, t);
+          this.horn2.frequency.setValueAtTime(493.88, t);
+        } else {
+          this.osc1.type = 'sawtooth';
+          this.osc2.type = 'square';
+          this.filter.frequency.setValueAtTime(165, t);
+          this.horn1.frequency.setValueAtTime(208, t);
+          this.horn2.frequency.setValueAtTime(261.63, t);
+        }
+      },
+
+      update() {
+        if (!this.ready || !state.running) return;
+        const t = this.ctx.currentTime;
+        const kmh = Math.abs(state.speed * 3.6);
+        if (state.spec.type === 'krl') {
+          const f = 92 + kmh * 5.4 + state.throttle * 15;
+          this.osc1.frequency.setTargetAtTime(f, t, 0.08);
+          this.osc2.frequency.setTargetAtTime(f * 1.5, t, 0.08);
+          const v = kmh > 0.5 || state.throttle > 0 ? Math.min(0.22, 0.025 + (kmh / 90) * 0.13 + state.throttle * 0.015) : 0.01;
+          this.trGain.gain.setTargetAtTime(v, t, 0.1);
+        } else {
+          const f = 32 + state.dieselRpm * 64;
+          this.osc1.frequency.setTargetAtTime(f, t, 0.12);
+          this.osc2.frequency.setTargetAtTime(f * 0.5, t, 0.12);
+          this.filter.frequency.setTargetAtTime(135 + state.dieselRpm * 250, t, 0.15);
+          this.trGain.gain.setTargetAtTime(0.07 + state.dieselRpm * 0.22, t, 0.12);
+        }
+
+        if (kmh > 5 && Math.abs(state.dist - state.lastRailClickDist) > 23) {
+          state.lastRailClickDist = state.dist;
+          this.playRailClick(Math.min(1, kmh / 65));
+        }
+      },
+
+      setHorn(on) {
+        if (!this.ready) return;
+        this.hornGain.gain.setTargetAtTime(on ? 0.3 : 0, this.ctx.currentTime, 0.03);
+      },
+
+      playRailClick(inten = 0.6) {
+        if (!this.ready || state.muted) return;
+        const t = this.ctx.currentTime;
+        [0, 0.105].forEach((off) => {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass'; flt.frequency.value = 185;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.13 * inten, t + off);
+          g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.06);
+          src.connect(flt); flt.connect(g); g.connect(this.master);
+          src.start(t + off); src.stop(t + off + 0.07);
+        });
+      },
+
+      playAirHiss() {
+        if (!this.ready || state.muted) return;
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'highpass'; flt.frequency.value = 1800;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.13, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        src.connect(flt); flt.connect(g); g.connect(this.master);
+        src.start(t); src.stop(t + 0.36);
+      },
+
+      playStationChime() {
+        if (!this.ready || state.muted) return;
+        const t = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t + i * 0.16);
+          g.gain.setValueAtTime(0.16, t + i * 0.16);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.16 + 0.38);
+          osc.connect(g); g.connect(this.master);
+          osc.start(t + i * 0.16);
+          osc.stop(t + i * 0.16 + 0.4);
+        });
+      },
+
+      playBell(kind = 'door') {
+        if (!this.ready || state.muted) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = kind === 'warn' ? 'square' : 'sine';
+        if (kind === 'door') {
+          osc.frequency.setValueAtTime(660, t);
+          osc.frequency.setValueAtTime(880, t + 0.13);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(g); g.connect(this.master);
+          osc.start(t); osc.stop(t + 0.44);
+        } else {
+          osc.frequency.setValueAtTime(900, t);
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(g); g.connect(this.master);
+          osc.start(t); osc.stop(t + 0.24);
+        }
+      },
+
+      setMuted(m) {
+        if (this.master && this.ctx) {
+          this.master.gain.setTargetAtTime(m ? 0 : 0.42, this.ctx.currentTime, 0.05);
+        }
+      }
+    };
+
+    // =========================================================================
+    // HELPER TEKSTUR PROSEDURAL (TANPA LOGO KAI RESMI)
+    // =========================================================================
+    function makeSignTexture(title, bg, fg, w = 512, h = 128, sub = '', accent = null) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      if (accent) {
+        ctx.fillStyle = accent;
+        ctx.fillRect(0, 0, 18, h);
+        ctx.fillRect(w - 18, 0, 18, h);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = sub ? '800 40px Inter, sans-serif' : '800 48px Inter, sans-serif';
+      ctx.fillText(title, w / 2, sub ? h * 0.39 : h * 0.52);
+      if (sub) {
+        ctx.font = '600 21px Inter, sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(sub, w / 2, h * 0.76);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // =========================================================================
+    // PERSIAPAN RUTE BALIK & SPLINE LINTASAN
+    // =========================================================================
+    function prepareActiveRoute(baseRoute, reversed = false) {
+      if (!reversed) return baseRoute;
+      const revStations = [...baseRoute.stations].reverse().map((st, idx, arr) => ({
+        ...st,
+        dist: Math.max(80, baseRoute.length - st.dist),
+        isStart: idx === 0,
+        isTerminal: idx === arr.length - 1
+      }));
+      const revCrossings = [...baseRoute.crossings]
+        .map((c) => baseRoute.length - c)
+        .filter((c) => c > 120 && c < baseRoute.length - 120)
+        .sort((a, b) => a - b);
+
+      return {
+        ...baseRoute,
+        reversed: true,
+        name: `${baseRoute.name} (${revStations[0].name} → ${revStations[revStations.length - 1].name})`,
+        stations: revStations,
+        crossings: revCrossings
+      };
+    }
+
+    function buildRouteSpline(route) {
+      const pts = [];
+      const step = 125;
+      const count = Math.ceil((route.length + 220) / step);
+      const s = route.curveSeed;
+
+      for (let i = 0; i <= count; i++) {
+        const d = i * step;
+        const dOrig = route.reversed ? (route.length - d) : d;
+        const iOrig = dOrig / step;
+        const z = -d;
+        const x = (route.reversed ? -1 : 1) * (Math.sin(iOrig * s.freq1) * s.ampX1 + Math.cos(iOrig * s.freq2) * s.ampX2);
+        let y = 3.5 + Math.sin(iOrig * 0.25) * s.ampY + Math.cos(iOrig * 0.13) * (s.ampY * 0.45);
+
+        for (const st of route.stations) {
+          const distDiff = Math.abs(d - st.dist);
+          if (st.elevated && distDiff < 380) {
+            const blend = Math.cos((distDiff / 380) * (Math.PI / 2));
+            y += blend * 6.5;
+          } else if (distDiff < 140) {
+            y = Math.round(y * 2) / 2;
+          }
+        }
+
+        if (route.id === 'merak' && dOrig > route.length - 1200) {
+          const ratio = THREE.MathUtils.clamp((route.length - dOrig) / 1200, 0, 1);
+          y = 2.4 + (y - 2.4) * ratio;
+        }
+        pts.push(new THREE.Vector3(x, Math.max(2.2, y), z));
+      }
+
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.45);
+      routeLengthActual = curve.getLength();
+      return curve;
+    }
+
+    function getTrackFrame(dist, lateralOffset = 0) {
+      const u = THREE.MathUtils.clamp(dist / routeLengthActual, 0.0001, 0.9999);
+      const pos = routeCurve.getPointAt(u);
+      const tan = routeCurve.getTangentAt(u).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+      const realUp = new THREE.Vector3().crossVectors(right, tan).normalize();
+      if (lateralOffset !== 0) pos.addScaledVector(right, lateralOffset);
+      return { pos, tan, right, up: realUp };
+    }
+
+    function disposeObject3D(root) {
+      if (!root) return;
+      const disposedGeo = new Set();
+      const disposedMat = new Set();
+      const disposedTex = new Set();
+
+      root.traverse((obj) => {
+        if (obj.geometry && !disposedGeo.has(obj.geometry)) {
+          disposedGeo.add(obj.geometry);
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            if (!mat || disposedMat.has(mat)) return;
+            disposedMat.add(mat);
+            for (const key in mat) {
+              const val = mat[key];
+              if (val && val.isTexture && !disposedTex.has(val)) {
+                disposedTex.add(val);
+                val.dispose();
+              }
+            }
+            mat.dispose();
+          });
+        }
+      });
+
+      if (root.parent) root.parent.remove(root);
+    }
+
+    // =========================================================================
+    // DUNIA 3D, REL, LAA, STASIUN MODULAR & LANDMARK (TERMASUK SOEKARNO-HATTA)
+    // =========================================================================
+    function buildWorld(route) {
+      if (worldGroup) {
+        disposeObject3D(worldGroup);
+        worldGroup = null;
+      }
+      platformPaxTorso = null;
+      platformPaxHead = null;
+
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+      signalBlocks = [];
+      crossingObjects = [];
+      platformPaxData = [];
+
+      routeCurve = buildRouteSpline(route);
+
+      const groundColor = route.sceneryStyle === 'rural_banten' ? 0x52803a : (route.sceneryStyle === 'urban_south' ? 0x4b6b45 : 0x506e4d);
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(4200, route.length + 2600),
+        new THREE.MeshLambertMaterial({ color: groundColor })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, 0, -route.length / 2);
+      worldGroup.add(ground);
+
+      buildTrackMesh(route, 0, 0, route.length + 120);
+      if (route.doubleTrack) {
+        buildTrackMesh(route, 4.6, 0, route.length + 120);
+      } else {
+        route.stations.forEach((st) => {
+          if (st.siding) {
+            const halfLen = (st.sidingLength || 220) * 0.5;
+            buildTrackMesh(route, 4.6, Math.max(10, st.dist - halfLen), Math.min(route.length + 40, st.dist + halfLen));
+          }
+        });
+      }
+
+      const citayam = route.stations.find((s) => s.hasNamboBranch);
+      if (citayam) buildNamboBranchVisual(citayam.dist + 95);
+
+      if (route.electrified) {
+        buildCatenarySystem(route, 0, route.length + 60);
+      } else {
+        buildRangkasKRLSideCatenary(route);
+      }
+
+      route.stations.forEach((st, idx) => {
+        buildStationModularAndLandmark(st, route, idx);
+      });
+
+      buildBlockSignals(route);
+      route.crossings.forEach((dist) => buildLevelCrossing3D(dist, route.doubleTrack));
+      buildSceneryInstanced(route);
+      buildPlatformPassengersInstanced(route);
+    }
+
+    function buildTrackMesh(route, latOffset, startD, endD) {
+      const len = Math.max(20, endD - startD);
+      const segs = Math.floor(len / (len > 15000 ? 12 : 9));
+      const bPos = [], bIdx = [], rLPos = [], rRPos = [], rIdx = [];
+      const gaugeHalf = 0.56;
+
+      for (let i = 0; i <= segs; i++) {
+        const d = startD + (i / segs) * len;
+        const f = getTrackFrame(d, latOffset);
+        const pBL = f.pos.clone().addScaledVector(f.right, -2.15).add(new THREE.Vector3(0, -0.3, 0));
+        const pBR = f.pos.clone().addScaledVector(f.right, 2.15).add(new THREE.Vector3(0, -0.3, 0));
+        const pTL = f.pos.clone().addScaledVector(f.right, -1.52).add(new THREE.Vector3(0, 0.05, 0));
+        const pTR = f.pos.clone().addScaledVector(f.right, 1.52).add(new THREE.Vector3(0, 0.05, 0));
+        bPos.push(pBL.x, pBL.y, pBL.z, pTL.x, pTL.y, pTL.z, pTR.x, pTR.y, pTR.z, pBR.x, pBR.y, pBR.z);
+
+        const l1 = f.pos.clone().addScaledVector(f.right, -gaugeHalf - 0.05).add(new THREE.Vector3(0, 0.16, 0));
+        const l2 = f.pos.clone().addScaledVector(f.right, -gaugeHalf + 0.05).add(new THREE.Vector3(0, 0.16, 0));
+        const r1 = f.pos.clone().addScaledVector(f.right, gaugeHalf - 0.05).add(new THREE.Vector3(0, 0.16, 0));
+        const r2 = f.pos.clone().addScaledVector(f.right, gaugeHalf + 0.05).add(new THREE.Vector3(0, 0.16, 0));
+        rLPos.push(l1.x, l1.y, l1.z, l2.x, l2.y, l2.z);
+        rRPos.push(r1.x, r1.y, r1.z, r2.x, r2.y, r2.z);
+
+        if (i < segs) {
+          const b0 = i * 4, b1 = (i + 1) * 4;
+          for (let k = 0; k < 3; k++) {
+            bIdx.push(b0 + k, b1 + k, b0 + k + 1, b0 + k + 1, b1 + k, b1 + k + 1);
+          }
+          const r0 = i * 2, r1 = (i + 1) * 2;
+          rIdx.push(r0, r1, r0 + 1, r0 + 1, r1, r1 + 1);
+        }
+      }
+
+      const bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+      bGeo.setIndex(bIdx);
+      bGeo.computeVertexNormals();
+      worldGroup.add(new THREE.Mesh(bGeo, new THREE.MeshLambertMaterial({ color: 0x6c655c })));
+
+      const rMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.72, roughness: 0.35 });
+      [rLPos, rRPos].forEach((arr) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+        g.setIndex(rIdx);
+        g.computeVertexNormals();
+        worldGroup.add(new THREE.Mesh(g, rMat));
+      });
+
+      const sp = len > 15000 ? 2.4 : 1.9;
+      const cnt = Math.floor(len / sp);
+      if (cnt <= 0) return;
+      const sGeo = new THREE.BoxGeometry(2.1, 0.12, 0.24);
+      const sMat = new THREE.MeshLambertMaterial({ color: route.electrified ? 0x9ca3af : 0x5c4738 });
+      const inst = new THREE.InstancedMesh(sGeo, sMat, cnt);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < cnt; i++) {
+        const d = startD + i * sp;
+        const f = getTrackFrame(d, latOffset);
+        dummy.position.copy(f.pos).add(new THREE.Vector3(0, 0.06, 0));
+        dummy.lookAt(dummy.position.clone().add(f.tan));
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      worldGroup.add(inst);
+    }
+
+    function buildNamboBranchVisual(splitDist) {
+      const f = getTrackFrame(splitDist, 0);
+      const grp = new THREE.Group();
+      grp.position.copy(f.pos);
+      grp.lookAt(f.pos.clone().add(f.tan));
+      const branch = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.22, 220),
+        new THREE.MeshLambertMaterial({ color: 0x6b645c })
+      );
+      branch.position.set(22, 0.05, 100);
+      branch.rotation.y = 0.22;
+      grp.add(branch);
+
+      const signTex = makeSignTexture('CABANG NAMBO ↗', '#be123c', '#ffffff', 384, 96);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 0.14), new THREE.MeshBasicMaterial({ map: signTex }));
+      sign.position.set(5.5, 3.4, 15);
+      sign.rotation.y = Math.PI;
+      grp.add(sign);
+      worldGroup.add(grp);
+    }
+
+    function buildCatenarySystem(route, startD, endD) {
+      const spacing = 54;
+      const cnt = Math.floor((endD - startD) / spacing);
+      if (cnt <= 0) return;
+
+      const poleGeo = new THREE.CylinderGeometry(0.14, 0.18, 7.2, 6);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.5 });
+      const beamGeo = new THREE.BoxGeometry(9.2, 0.16, 0.16);
+
+      const polesL = new THREE.InstancedMesh(poleGeo, poleMat, cnt);
+      const polesR = new THREE.InstancedMesh(poleGeo, poleMat, cnt);
+      const beams = new THREE.InstancedMesh(beamGeo, poleMat, cnt);
+      const dummy = new THREE.Object3D();
+
+      const wMain = [], wUpper = [], wOpp = [];
+      for (let i = 0; i < cnt; i++) {
+        const d = startD + i * spacing + 14;
+        const fMid = getTrackFrame(d, 2.3);
+
+        const pL = fMid.pos.clone().addScaledVector(fMid.right, -4.5);
+        dummy.position.set(pL.x, pL.y + 3.5, pL.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        polesL.setMatrixAt(i, dummy.matrix);
+
+        const pR = fMid.pos.clone().addScaledVector(fMid.right, 4.5);
+        dummy.position.set(pR.x, pR.y + 3.5, pR.z);
+        dummy.updateMatrix();
+        polesR.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(fMid.pos.x, fMid.pos.y + 6.45, fMid.pos.z);
+        dummy.lookAt(dummy.position.clone().add(fMid.tan));
+        dummy.updateMatrix();
+        beams.setMatrixAt(i, dummy.matrix);
+
+        const f0 = getTrackFrame(d, 0);
+        const f1 = getTrackFrame(d, 4.6);
+        wMain.push(f0.pos.clone().add(new THREE.Vector3(0, 5.35, 0)));
+        wUpper.push(f0.pos.clone().add(new THREE.Vector3(0, 6.25, 0)));
+        wOpp.push(f1.pos.clone().add(new THREE.Vector3(0, 5.35, 0)));
+      }
+      worldGroup.add(polesL, polesR, beams);
+
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x1e293b });
+      [wMain, wUpper, wOpp].forEach((pts) => {
+        if (pts.length > 2) {
+          worldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+        }
+      });
+    }
+
+    function buildRangkasKRLSideCatenary(route) {
+      const f = getTrackFrame(80, -9.2);
+      const grp = new THREE.Group();
+      grp.position.copy(f.pos);
+      grp.lookAt(f.pos.clone().add(f.tan));
+
+      const krlPark = buildKRLModel(3);
+      krlPark.position.set(0, 0, -25);
+      grp.add(krlPark);
+
+      const poleMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      for (let z = -70; z <= 35; z += 35) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 6.8, 6), poleMat);
+        p.position.set(2.4, 3.4, z);
+        grp.add(p);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.14), poleMat);
+        arm.position.set(1.0, 5.7, z);
+        grp.add(arm);
+      }
+      worldGroup.add(grp);
+    }
+
+    // =========================================================================
+    // MODULAR STATION KIT + LANDMARK (TAHAP 3B: service pass/inactive + TAHAP 4: ATAP BAJA SOETTA)
+    // =========================================================================
+    function buildStationModularAndLandmark(st, route, stIdx) {
+      const f = getTrackFrame(st.dist, 0);
+      const grp = new THREE.Group();
+      grp.position.copy(f.pos);
+      grp.lookAt(f.pos.clone().add(f.tan));
+
+      const isKRL = route.electrified;
+      const isStop = st.service === 'stop';
+      const isInactive = st.service === 'inactive';
+      const platH = isKRL ? 1.05 : 0.72;
+      const platLen = 108;
+
+      const plat = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, platH, platLen),
+        new THREE.MeshLambertMaterial({ color: isInactive ? 0x64748b : 0xd1d5db })
+      );
+      plat.position.set(3.8, platH / 2, -32);
+      grp.add(plat);
+
+      const safeLine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, platH + 0.02, platLen),
+        new THREE.MeshBasicMaterial({ color: isInactive ? 0x94a3b8 : 0xfacc15 })
+      );
+      safeLine.position.set(1.72, platH / 2 + 0.01, -32);
+      grp.add(safeLine);
+
+      // Kanopi standar (kecuali Soekarno-Hatta yang memakai atap rangka baja melengkung penuh)
+      const pillarMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+      if (st.landmark !== 'soekarno_hatta') {
+        const canopyColor = isInactive ? 0x475569 : (st.landmark === 'manggarai' ? 0xf8fafc : (isKRL ? route.lineHex : 0xd97706));
+        const roof = new THREE.Mesh(
+          new THREE.BoxGeometry(5.1, 0.24, 78),
+          new THREE.MeshLambertMaterial({ color: canopyColor })
+        );
+        roof.position.set(4.1, 4.45, -30);
+        grp.add(roof);
+
+        const lampMat = new THREE.MeshBasicMaterial({ color: isInactive ? 0x334155 : 0xfef9c3 });
+        for (let z = -64; z <= 6; z += 14) {
+          const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.6, 6), pillarMat);
+          pil.position.set(4.4, platH + 1.75, z);
+          grp.add(pil);
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 1.4), lampMat);
+          lamp.position.set(3.4, 4.3, z);
+          grp.add(lamp);
+        }
+      }
+
+      // E-Gate Gerbang Tiket
+      const gateHall = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 3.4, 16),
+        new THREE.MeshLambertMaterial({ color: isInactive ? 0x94a3b8 : 0xe2e8f0 })
+      );
+      gateHall.position.set(7.4, 1.7, -28);
+      grp.add(gateHall);
+
+      const eGateMat = new THREE.MeshLambertMaterial({ color: isInactive ? 0x475569 : 0x0284c7 });
+      for (let g = -3; g <= 3; g++) {
+        const turnstile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.22), eGateMat);
+        turnstile.position.set(5.9, platH + 0.5, -28 + g * 1.4);
+        grp.add(turnstile);
+      }
+
+      if (st.hub || st.importance >= 1.4) {
+        const jpoSpan = route.doubleTrack ? 15.5 : 12.5;
+        const jpo = new THREE.Mesh(
+          new THREE.BoxGeometry(jpoSpan, 2.3, 4.2),
+          new THREE.MeshLambertMaterial({ color: 0xf1f5f9 })
+        );
+        jpo.position.set(-1.5, 6.7, -38);
+        grp.add(jpo);
+
+        const jpoWin = new THREE.Mesh(
+          new THREE.BoxGeometry(jpoSpan - 1.2, 1.0, 4.32),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.2 })
+        );
+        jpoWin.position.set(-1.5, 6.8, -38);
+        grp.add(jpoWin);
+
+        const stair = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 4.8, 7.5),
+          new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+        );
+        stair.position.set(4.5, 3.5, -43);
+        stair.rotation.x = 0.42;
+        grp.add(stair);
+      }
+
+      if (st.elevated) {
+        const deck = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 1.4, 160),
+          new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+        );
+        deck.position.set(-2.0, -0.8, -30);
+        grp.add(deck);
+        for (let z = -95; z <= 35; z += 26) {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11, 2.2), pillarMat);
+          pier.position.set(-2.0, -6.5, z);
+          grp.add(pier);
+        }
+      }
+
+      // Papan Nama Stasiun (menampilkan status TIDAK BERHENTI / TIDAK AKTIF jika pass/inactive)
+      const signBg = isInactive ? '#334155' : (!isStop ? '#991b1b' : (st.hub ? '#0f172a' : (isKRL ? '#0369a1' : '#9a3412')));
+      const subTxt = isInactive
+        ? 'STASIUN TIDAK AKTIF (LEWAT)'
+        : (!isStop ? 'TIDAK BERHENTI (LEWAT LANGSUNG)'
+          : (st.hub === 'RANGKASBITUNG'
+            ? 'HUB TRANSIT KRL ↔ LOKAL MERAK'
+            : (route.id === 'bandara' ? 'COMMUTER LINE BANDARA'
+              : (st.hub ? 'STASIUN TRANSIT COMMUTER' : (isKRL ? 'COMMUTER LINE JABODETABEK' : 'LINTAS LOKAL MERAK')))));
+      const accentCol = isInactive ? '#94a3b8' : (!isStop ? '#ef4444' : (route.id === 'bandara' ? '#f97316' : (isKRL ? '#10b981' : '#f97316')));
+      const signTex = makeSignTexture(`ST. ${st.name.toUpperCase()}`, signBg, '#ffffff', 512, 128, subTxt, accentCol);
+      const signFront = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.1, 0.16), new THREE.MeshBasicMaterial({ map: signTex }));
+      signFront.position.set(3.8, 3.65, 9);
+      signFront.rotation.y = Math.PI;
+      grp.add(signFront);
+
+      const signSide = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.0, 0.14), new THREE.MeshBasicMaterial({ map: signTex }));
+      signSide.position.set(5.4, 3.25, -24);
+      signSide.rotation.y = -Math.PI / 2;
+      grp.add(signSide);
+
+      // Marka STOP & Zona Hijau HANYA untuk stasiun yang berhenti (service === 'stop')
+      if (isStop) {
+        const stopPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.3, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        stopPost.position.set(1.9, 1.65, 0);
+        grp.add(stopPost);
+
+        const stopTex = makeSignTexture('STOP', '#16a34a', '#ffffff', 256, 128);
+        const stopBoard = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.58, 0.1), new THREE.MeshBasicMaterial({ map: stopTex }));
+        stopBoard.position.set(1.9, 2.7, 0);
+        stopBoard.rotation.y = Math.PI;
+        grp.add(stopBoard);
+
+        if (!st.isStart) {
+          const glow = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.2, 42),
+            new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+          );
+          glow.rotation.x = -Math.PI / 2;
+          glow.position.set(0, 0.21, -8);
+          grp.add(glow);
+        }
+      }
+
+      // LANDMARK IKONIK (termasuk TAHAP 4: Atap Rangka Baja Melengkung St. Soekarno-Hatta)
+      if (st.landmark === 'soekarno_hatta') {
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide });
+        const stripLightMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+
+        // Peron seberang & lantai mengkilap stasiun bandara
+        const oppPlat = new THREE.Mesh(new THREE.BoxGeometry(4.4, platH, platLen), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+        oppPlat.position.set(-8.6, platH / 2, -32);
+        grp.add(oppPlat);
+
+        // Atap melengkung utama (barrel vault membentang melintasi 2 rel & 2 peron)
+        const vault = new THREE.Mesh(
+          new THREE.CylinderGeometry(11.4, 11.4, 108, 20, 1, true, 0, Math.PI),
+          skinMat
+        );
+        vault.rotation.z = Math.PI / 2;
+        vault.rotation.y = Math.PI / 2;
+        vault.scale.set(1, 0.44, 1);
+        vault.position.set(-2.3, 4.8, -32);
+        grp.add(vault);
+
+        // Rangka rusuk baja melengkung (arch ribs) + tiang penopang diagonal V-truss seperti foto
+        const ribGeo = new THREE.TorusGeometry(11.1, 0.15, 6, 22, Math.PI);
+        for (let zR = -82; zR <= 18; zR += 10) {
+          const rib = new THREE.Mesh(ribGeo, steelMat);
+          rib.scale.set(1, 0.44, 1);
+          rib.position.set(-2.3, 4.7, zR);
+          grp.add(rib);
+
+          // Kolom vertikal & brasing diagonal kiri-kanan
+          [-12.2, 7.6].forEach((xCol) => {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.2, 8), steelMat);
+            col.position.set(xCol, 3.1, zR);
+            grp.add(col);
+
+            const strut1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.8, 6), steelMat);
+            strut1.position.set(xCol + (xCol > 0 ? -1.4 : 1.4), 5.6, zR);
+            strut1.rotation.z = xCol > 0 ? 0.58 : -0.58;
+            grp.add(strut1);
+          });
+        }
+
+        // Gording memanjang & lampu LED pita di bawah lengkungan atap
+        [-7.8, -2.3, 3.2].forEach((xP, idx) => {
+          const yP = idx === 1 ? 9.4 : 8.4;
+          const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 108), steelMat);
+          purlin.position.set(xP, yP, -32);
+          grp.add(purlin);
+
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 102), stripLightMat);
+          led.position.set(xP, yP - 0.16, -32);
+          grp.add(led);
+        });
+
+        // Buffer stop terminus di ujung rel
+        const buffer = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.3, 0.9), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+        buffer.position.set(0, 0.8, 16);
+        grp.add(buffer);
+      } else if (st.landmark === 'jakarta_kota') {
+        const hallMat = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
+        const facade = new THREE.Mesh(new THREE.BoxGeometry(22, 13.5, 4.5), hallMat);
+        facade.position.set(-1.5, 6.75, -86);
+        grp.add(facade);
+        const pediment = new THREE.Mesh(new THREE.ConeGeometry(8.5, 4.8, 4), new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+        pediment.position.set(-1.5, 15.6, -86);
+        pediment.rotation.y = Math.PI / 4;
+        grp.add(pediment);
+        const archMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.2 });
+        [-6, -1.5, 3].forEach((xA) => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(2.6, 6.2, 4.7), archMat);
+          win.position.set(xA, 6.2, -86);
+          grp.add(win);
+        });
+        const shed = new THREE.Mesh(
+          new THREE.CylinderGeometry(8.8, 8.8, 72, 12, 1, true, 0, Math.PI),
+          new THREE.MeshLambertMaterial({ color: 0x64748b, side: THREE.DoubleSide })
+        );
+        shed.rotation.z = Math.PI / 2;
+        shed.rotation.y = Math.PI / 2;
+        shed.position.set(-1.5, 5.2, -38);
+        grp.add(shed);
+      } else if (st.landmark === 'manggarai') {
+        const wideCanopy = new THREE.Mesh(
+          new THREE.BoxGeometry(24, 0.55, 86),
+          new THREE.MeshLambertMaterial({ color: 0xf8fafc })
+        );
+        wideCanopy.position.set(-2.5, 7.6, -32);
+        grp.add(wideCanopy);
+        const oppPlat = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.05, 96), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+        oppPlat.position.set(-8.6, 0.52, -32);
+        grp.add(oppPlat);
+      } else if (st.landmark === 'tanah_abang') {
+        [-1.0, -9.5].forEach((xArc) => {
+          const arc = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.6, 4.6, 76, 10, 1, true, 0, Math.PI),
+            new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+          );
+          arc.rotation.z = Math.PI / 2;
+          arc.rotation.y = Math.PI / 2;
+          arc.position.set(xArc, 5.3, -32);
+          grp.add(arc);
+        });
+      } else if (st.landmark === 'rangkasbitung') {
+        const transitBridge = new THREE.Mesh(
+          new THREE.BoxGeometry(22, 2.6, 5.0),
+          new THREE.MeshLambertMaterial({ color: 0x0f766e })
+        );
+        transitBridge.position.set(1.5, 6.9, -22);
+        grp.add(transitBridge);
+
+        const bannerTex = makeSignTexture('TRANSIT: KRL HIJAU ↔ LOKAL MERAK', '#0f172a', '#fde047', 512, 96);
+        const banner = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.5, 0.2), new THREE.MeshBasicMaterial({ map: bannerTex }));
+        banner.position.set(0.5, 7.2, -19.3);
+        banner.rotation.y = Math.PI;
+        grp.add(banner);
+
+        if (route.id === 'hijau') {
+          const waitingDiesel = buildCC201TrainSimple();
+          waitingDiesel.position.set(-9.5, 0, -25);
+          grp.add(waitingDiesel);
+        }
+      } else if (st.landmark === 'merak') {
+        const buffer = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.9), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+        buffer.position.set(0, 0.8, 16);
+        grp.add(buffer);
+
+        const sea = new THREE.Mesh(
+          new THREE.PlaneGeometry(2400, 1400),
+          new THREE.MeshPhongMaterial({ color: 0x0284c7, shininess: 90 })
+        );
+        sea.rotation.x = -Math.PI / 2;
+        sea.position.set(0, -1.8, 760);
+        grp.add(sea);
+
+        const craneMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
+        [-45, 25, 95].forEach((xC) => {
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(2.6, 26, 2.6), craneMat);
+          tower.position.set(xC, 12, 130);
+          grp.add(tower);
+          const boom = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 26), craneMat);
+          boom.position.set(xC, 24, 140);
+          grp.add(boom);
+        });
+      }
+
+      worldGroup.add(grp);
+
+      // Penumpang hanya muncul di stasiun yang berhenti (service === 'stop')
+      if (!isStop) return;
+
+      const imp = st.importance || 1;
+      const maxBoardSlots = Math.min(36, Math.max(8, Math.round(12 * imp * 1.6)));
+      const palette = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xec4899, 0xf8fafc, 0x6366f1, 0x14b8a6];
+
+      for (let p = 0; p < maxBoardSlots; p++) {
+        const localZ = -4 - Math.random() * 64;
+        const localX = 2.15 + Math.random() * 2.8;
+        const wp = f.pos.clone()
+          .addScaledVector(f.tan, localZ)
+          .addScaledVector(f.right, -localX)
+          .add(new THREE.Vector3(0, platH, 0));
+        platformPaxData.push({
+          role: 'board',
+          stationIdx: stIdx,
+          slotIdx: p,
+          importance: imp,
+          active: true,
+          basePos: wp.clone(),
+          curPos: wp.clone(),
+          rightVec: f.right.clone(),
+          boarded: false,
+          alighted: false,
+          alightingStarted: false,
+          delay: 0,
+          colorHex: palette[p % palette.length]
+        });
+      }
+
+      if (!st.isStart) {
+        const maxAlightSlots = Math.min(14, Math.max(4, Math.round(5 * imp * 1.6)));
+        for (let a = 0; a < maxAlightSlots; a++) {
+          const localZ = -6 - (a / Math.max(1, maxAlightSlots - 1)) * 56;
+          const startX = 1.65;
+          const wp = f.pos.clone()
+            .addScaledVector(f.tan, localZ)
+            .addScaledVector(f.right, -startX)
+            .add(new THREE.Vector3(0, platH, 0));
+          platformPaxData.push({
+            role: 'alight',
+            stationIdx: stIdx,
+            slotIdx: a,
+            importance: imp,
+            active: true,
+            basePos: wp.clone(),
+            curPos: wp.clone(),
+            rightVec: f.right.clone(),
+            boarded: false,
+            alighted: false,
+            alightingStarted: false,
+            delay: (a % 5) * 0.45,
+            colorHex: palette[(a + 3) % palette.length]
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // BLOK SINYAL 3-ASPEK, PJL & SCENERY
+    // =========================================================================
+    function buildBlockSignals(route) {
+      const blockSize = 680;
+      const numBlocks = Math.floor(route.length / blockSize);
+
+      for (let i = 1; i <= numBlocks; i++) {
+        const dist = i * blockSize - 110;
+        if (dist > route.length - 180) break;
+        const f = getTrackFrame(dist, 0);
+        const grp = new THREE.Group();
+        grp.position.copy(f.pos);
+        grp.lookAt(f.pos.clone().add(f.tan));
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.9, 6), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+        pole.position.set(2.35, 2.45, 0);
+        grp.add(pole);
+
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.55, 0.35), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+        box.position.set(2.35, 4.55, 0);
+        grp.add(box);
+
+        const lGeo = new THREE.CircleGeometry(0.17, 10);
+        const mR = new THREE.MeshBasicMaterial({ color: 0x2a0808 });
+        const mY = new THREE.MeshBasicMaterial({ color: 0x2a1f06 });
+        const mG = new THREE.MeshBasicMaterial({ color: 0x10ff70 });
+
+        const cR = new THREE.Mesh(lGeo, mR); cR.position.set(2.35, 5.0, -0.19); cR.rotation.y = Math.PI;
+        const cY = new THREE.Mesh(lGeo, mY); cY.position.set(2.35, 4.55, -0.19); cY.rotation.y = Math.PI;
+        const cG = new THREE.Mesh(lGeo, mG); cG.position.set(2.35, 4.1, -0.19); cG.rotation.y = Math.PI;
+        grp.add(cR, cY, cG);
+        worldGroup.add(grp);
+
+        signalBlocks.push({
+          idx: i - 1,
+          startDist: (i - 1) * blockSize,
+          endDist: i * blockSize,
+          signalDist: dist,
+          state: 'green',
+          occupied: false,
+          mR, mY, mG
+        });
+      }
+    }
+
+    function buildLevelCrossing3D(dist, isDouble) {
+      const f = getTrackFrame(dist, 0);
+      const grp = new THREE.Group();
+      grp.position.copy(f.pos);
+      grp.lookAt(f.pos.clone().add(f.tan));
+
+      const road = new THREE.Mesh(new THREE.BoxGeometry(62, 0.14, 7.6), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+      road.position.set(isDouble ? -2.3 : 0, 0.08, 0);
+      grp.add(road);
+
+      const posJaga = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.5, 2.3), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+      posJaga.position.set(5.4, 1.3, 5.2);
+      grp.add(posJaga);
+
+      const arms = [], lamps = [];
+      const xSides = isDouble ? [3.5, -8.2] : [3.5, -3.5];
+      xSides.forEach((xP, i) => {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.3, 0.4), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+        base.position.set(xP, 0.65, i === 0 ? -4.2 : 4.2);
+        grp.add(base);
+
+        const pivot = new THREE.Group();
+        pivot.position.set(xP, 1.18, i === 0 ? -4.2 : 4.2);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 6.0), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+        bar.position.set(0, 0, i === 0 ? 3.0 : -3.0);
+        pivot.add(bar);
+        const white = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 2.4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        white.position.set(0, 0, i === 0 ? 3.0 : -3.0);
+        pivot.add(white);
+        pivot.rotation.x = i === 0 ? -1.35 : 1.35;
+        grp.add(pivot);
+        arms.push({ pivot, dir: i === 0 ? -1 : 1 });
+
+        const lMat = new THREE.MeshBasicMaterial({ color: 0x3b0a0a });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lMat);
+        lamp.position.set(xP, 2.1, i === 0 ? -4.2 : 4.2);
+        grp.add(lamp);
+        lamps.push(lMat);
+      });
+
+      worldGroup.add(grp);
+      crossingObjects.push({ dist, arms, lamps, closedAmount: 0 });
+    }
+
+    function buildSceneryInstanced(route) {
+      const dummy = new THREE.Object3D();
+      const isUrban = route.sceneryStyle.startsWith('urban');
+      const isRural = route.sceneryStyle === 'rural_banten';
+      const scaleLen = Math.min(2.2, Math.max(0.7, route.length / 9000));
+
+      const treeCnt = Math.round((isRural ? 620 : 380) * scaleLen);
+      const houseCnt = Math.round((isRural ? 140 : 280) * scaleLen);
+      const towerCnt = Math.round((isUrban ? 75 : (isRural ? 10 : 30)) * scaleLen);
+
+      const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.26, 0.4, 3.6, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), treeCnt);
+      const leaves = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.3, 0), new THREE.MeshLambertMaterial({ color: isRural ? 0x3b7d31 : 0x2d6a3e }), treeCnt);
+
+      for (let i = 0; i < treeCnt; i++) {
+        const d = Math.random() * (route.length - 80) + 40;
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const lat = side * (14 + Math.random() * 75) + (route.doubleTrack && side > 0 ? 5 : 0);
+        const f = getTrackFrame(d, lat);
+        const sc = 0.8 + Math.random() * 1.1;
+        dummy.position.set(f.pos.x, f.pos.y + 1.5 * sc - 0.6, f.pos.z);
+        dummy.rotation.set(0, Math.random() * Math.PI, 0);
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(i, dummy.matrix);
+        dummy.position.y += 2.5 * sc;
+        dummy.updateMatrix();
+        leaves.setMatrixAt(i, dummy.matrix);
+      }
+      worldGroup.add(trunks, leaves);
+
+      const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(6.4, 3.8, 7.2), new THREE.MeshLambertMaterial({ color: 0xe5e7eb }), houseCnt);
+      const roofs = new THREE.InstancedMesh(new THREE.ConeGeometry(5.5, 2.3, 4), new THREE.MeshLambertMaterial({ color: 0xb45309 }), houseCnt);
+      for (let i = 0; i < houseCnt; i++) {
+        const d = Math.random() * (route.length - 120) + 60;
+        const nearSt = route.stations.some((s) => Math.abs(s.dist - d) < 95);
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const lat = side * ((nearSt ? 26 : 16) + Math.random() * 52);
+        const f = getTrackFrame(d, lat);
+        const sc = 0.75 + Math.random() * 0.7;
+        dummy.position.set(f.pos.x, f.pos.y + 1.6 * sc - 0.5, f.pos.z);
+        dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        walls.setMatrixAt(i, dummy.matrix);
+        dummy.position.y += 3.0 * sc;
+        dummy.rotation.y += Math.PI / 4;
+        dummy.updateMatrix();
+        roofs.setMatrixAt(i, dummy.matrix);
+      }
+      worldGroup.add(walls, roofs);
+
+      if (isRural) {
+        const hillCnt = 56;
+        const hills = new THREE.InstancedMesh(new THREE.ConeGeometry(62, 34, 7), new THREE.MeshLambertMaterial({ color: 0x36693a }), hillCnt);
+        for (let i = 0; i < hillCnt; i++) {
+          const d = (i / hillCnt) * (route.length - 600);
+          const side = i % 2 === 0 ? 1 : -1;
+          const f = getTrackFrame(d, side * (115 + Math.random() * 95));
+          dummy.position.set(f.pos.x, f.pos.y + 9, f.pos.z);
+          dummy.scale.set(1 + Math.random() * 1.4, 0.7 + Math.random() * 1.2, 1 + Math.random() * 1.4);
+          dummy.rotation.set(0, Math.random() * Math.PI, 0);
+          dummy.updateMatrix();
+          hills.setMatrixAt(i, dummy.matrix);
+        }
+        worldGroup.add(hills);
+      } else {
+        const towers = new THREE.InstancedMesh(new THREE.BoxGeometry(15, 36, 15), new THREE.MeshLambertMaterial({ color: 0x64748b }), towerCnt);
+        for (let i = 0; i < towerCnt; i++) {
+          const d = Math.random() * (route.length - 200) + 100;
+          const side = Math.random() > 0.5 ? 1 : -1;
+          const f = getTrackFrame(d, side * (45 + Math.random() * 85));
+          const sy = 0.6 + Math.random() * 1.8;
+          dummy.position.set(f.pos.x, f.pos.y + 18 * sy - 2, f.pos.z);
+          dummy.scale.set(0.8 + Math.random() * 0.7, sy, 0.8 + Math.random() * 0.7);
+          dummy.rotation.set(0, Math.random() * 0.4, 0);
+          dummy.updateMatrix();
+          towers.setMatrixAt(i, dummy.matrix);
+        }
+        worldGroup.add(towers);
+      }
+    }
+
+    // =========================================================================
+    // PENUMPANG INSTANCEDMESH
+    // =========================================================================
+    function buildPlatformPassengersInstanced(route) {
+      const count = platformPaxData.length;
+      if (count === 0) return;
+      const torsoGeo = new THREE.CylinderGeometry(0.18, 0.22, 1.05, 6);
+      const headGeo = new THREE.SphereGeometry(0.16, 6, 6);
+      const torsoMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const headMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+
+      platformPaxTorso = new THREE.InstancedMesh(torsoGeo, torsoMat, count);
+      platformPaxHead = new THREE.InstancedMesh(headGeo, headMat, count);
+
+      const col = new THREE.Color();
+      for (let i = 0; i < count; i++) {
+        col.setHex(platformPaxData[i].colorHex);
+        platformPaxTorso.setColorAt(i, col);
+      }
+      platformPaxTorso.instanceColor.needsUpdate = true;
+      worldGroup.add(platformPaxTorso, platformPaxHead);
+      refreshPlatformDemandForProfile();
+    }
+
+    function refreshPlatformDemandForProfile() {
+      if (!platformPaxData.length) return;
+      const mult = DEMAND_PROFILES[state.demandKey].mult;
+      for (let i = 0; i < platformPaxData.length; i++) {
+        const p = platformPaxData[i];
+        if (state.stationServiced[p.stationIdx]) continue;
+        if (p.role === 'board') {
+          const targetBoard = Math.min(36, Math.max(6, Math.round(12 * p.importance * mult)));
+          p.active = p.slotIdx < targetBoard;
+        } else {
+          const targetAlight = Math.min(14, Math.max(4, Math.round(5 * p.importance * mult)));
+          p.active = p.slotIdx < targetAlight;
+        }
+      }
+      if (!state.doorsOpen) state.stationBoardingCount = 0;
+      syncPlatformPassengerMatrices();
+    }
+
+    function syncPlatformPassengerMatrices() {
+      if (!platformPaxTorso || !platformPaxHead) return;
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < platformPaxData.length; i++) {
+        const p = platformPaxData[i];
+        const visible = p.role === 'board'
+          ? (p.active && !p.boarded)
+          : (p.active && p.alightingStarted && !p.alighted);
+
+        if (!visible) {
+          dummy.position.set(0, -500, 0);
+          dummy.scale.set(0.001, 0.001, 0.001);
+          dummy.updateMatrix();
+          platformPaxTorso.setMatrixAt(i, dummy.matrix);
+          platformPaxHead.setMatrixAt(i, dummy.matrix);
+        } else {
+          dummy.scale.set(1, 1, 1);
+          dummy.rotation.set(0, 0, 0);
+          dummy.position.set(p.curPos.x, p.curPos.y + 0.55, p.curPos.z);
+          dummy.updateMatrix();
+          platformPaxTorso.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(p.curPos.x, p.curPos.y + 1.24, p.curPos.z);
+          dummy.updateMatrix();
+          platformPaxHead.setMatrixAt(i, dummy.matrix);
+        }
+      }
+      platformPaxTorso.instanceMatrix.needsUpdate = true;
+      platformPaxHead.instanceMatrix.needsUpdate = true;
+    }
+
+    function buildCabinPassengersInstanced() {
+      const maxVis = 64;
+      cabinPaxLocalOffsets = [];
+      const geo = new THREE.BoxGeometry(0.42, 0.85, 0.38);
+      const mat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      cabinPaxMesh = new THREE.InstancedMesh(geo, mat, maxVis);
+
+      const startCar = state.spec.type === 'krl' ? 0 : 1;
+      const carCount = trainCars.length - startCar;
+      const col = new THREE.Color();
+      for (let i = 0; i < maxVis; i++) {
+        const carIdx = startCar + (i % carCount);
+        const side = (i % 2 === 0 ? 1 : -1) * 0.92;
+        const zOff = ((Math.floor(i / 2) % 8) - 3.5) * 2.0;
+        cabinPaxLocalOffsets.push({ carIdx, x: side, y: 2.42, z: zOff });
+        col.setHex([0xfbbf24, 0x38bdf8, 0xf87171, 0x34d399, 0xe2e8f0][i % 5]);
+        cabinPaxMesh.setColorAt(i, col);
+      }
+      cabinPaxMesh.instanceColor.needsUpdate = true;
+      trainGroup.add(cabinPaxMesh);
+    }
+
+    function updateCabinPassengersVisual() {
+      if (!cabinPaxMesh) return;
+      const ratio = THREE.MathUtils.clamp(state.cabinPassengers / state.spec.capacity, 0, 1);
+      const visibleCount = Math.round(ratio * cabinPaxLocalOffsets.length);
+      const dummy = new THREE.Object3D();
+
+      for (let i = 0; i < cabinPaxLocalOffsets.length; i++) {
+        if (i >= visibleCount) {
+          dummy.position.set(0, -500, 0);
+          dummy.scale.set(0.001, 0.001, 0.001);
+          dummy.updateMatrix();
+          cabinPaxMesh.setMatrixAt(i, dummy.matrix);
+        } else {
+          const o = cabinPaxLocalOffsets[i];
+          const car = trainCars[o.carIdx];
+          if (!car) continue;
+          const pos = new THREE.Vector3(o.x, o.y, o.z).applyMatrix4(car.matrixWorld);
+          dummy.position.copy(pos);
+          dummy.rotation.copy(car.rotation);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          cabinPaxMesh.setMatrixAt(i, dummy.matrix);
+        }
+      }
+      cabinPaxMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // MODEL KERETA 3D GENERIK: KRL 205, BANDARA TIPE A, BANDARA TIPE B, CC 201 + K3
+    // =========================================================================
+    function buildKRLCar(carIdx, totalCars, registerDoors = false) {
+      const car = new THREE.Group();
+      const len = 18.2, w = 2.82, h = 3.25;
+      const isFront = carIdx === 0;
+      const isBack = carIdx === totalCars - 1;
+      const hasPanto = carIdx === 1 || (totalCars > 3 && carIdx === 2);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, len),
+        new THREE.MeshStandardMaterial({ color: 0xbcc5ce, metalness: 0.52, roughness: 0.36 })
+      );
+      body.position.y = 2.28;
+      car.add(body);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.24, len - 0.1), new THREE.MeshLambertMaterial({ color: 0x8b95a1 }));
+      roof.position.y = 3.98;
+      car.add(roof);
+
+      const acMat = new THREE.MeshLambertMaterial({ color: 0xd1d5db });
+      [-5.2, 0, 5.2].forEach((zA) => {
+        const ac = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.3, 2.1), acMat);
+        ac.position.set(0, 4.2, zA);
+        car.add(ac);
+      });
+
+      const redMat = new THREE.MeshLambertMaterial({ color: 0xd9232e });
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      [-1, 1].forEach((side) => {
+        const xS = side * (w / 2 + 0.015);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, len + 0.02), redMat);
+        stripe.position.set(xS, 1.82, 0);
+        car.add(stripe);
+
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, len + 0.02), whiteMat);
+        trim.position.set(xS, 2.04, 0);
+        car.add(trim);
+      });
+
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.18, transparent: true, opacity: 0.72 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.55, roughness: 0.3 });
+
+      [-5.6, 0, 5.6].forEach((zD) => {
+        [-1, 1].forEach((side) => {
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.15, 1.35), doorMat);
+          door.position.set(side * (w / 2 + 0.02), 2.12, zD);
+          door.userData = { baseZ: zD, slideDir: 1, side };
+          car.add(door);
+          if (registerDoors) trainDoorMeshes.push(door);
+        });
+      });
+
+      [-7.7, -2.8, 2.8, 7.7].forEach((zW) => {
+        [-1, 1].forEach((side) => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 2.5), winMat);
+          win.position.set(side * (w / 2 + 0.01), 2.7, zW);
+          car.add(win);
+        });
+      });
+
+      const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.55, len - 1.2), new THREE.MeshLambertMaterial({ color: 0x262f3b }));
+      under.position.y = 0.62;
+      car.add(under);
+
+      if (hasPanto) {
+        const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a1.position.set(0, 4.45, -3.35); a1.rotation.x = 0.55;
+        const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a2.position.set(0, 4.95, -3.1); a2.rotation.x = -0.55;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.22), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+        shoe.position.set(0, 5.33, -2.85);
+        car.add(a1, a2, shoe);
+      }
+
+      if (isFront || isBack) {
+        const zF = isFront ? len / 2 + 0.02 : -(len / 2 + 0.02);
+        const dir = isFront ? 1 : -1;
+        const mask = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 1.42, 0.08), new THREE.MeshLambertMaterial({ color: 0x111317 }));
+        mask.position.set(0, 3.02, zF);
+        car.add(mask);
+
+        const frontTex = makeSignTexture('COMMUTER 205', '#dc2626', '#ffffff', 512, 128);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w - 0.08, 0.56, 0.09), new THREE.MeshBasicMaterial({ map: frontTex }));
+        band.position.set(0, 1.88, zF + dir * 0.02);
+        if (!isFront) band.rotation.y = Math.PI;
+        car.add(band);
+
+        const hlCol = isFront ? 0xfef08a : 0xef4444;
+        [-1.06, 1.06].forEach((xL) => {
+          const l = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8), new THREE.MeshBasicMaterial({ color: hlCol }));
+          l.rotation.x = Math.PI / 2;
+          l.position.set(xL, 1.88, zF + dir * 0.06);
+          car.add(l);
+        });
+
+        const cow = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, 0.55, 0.45), redMat);
+        cow.position.set(0, 0.58, zF + dir * 0.15);
+        car.add(cow);
+      }
+      return car;
+    }
+
+    // TAHAP 4: MODEL KERETA BANDARA TIPE A & TIPE B (LIVERY GENERIK, TANPA LOGO KAI)
+    function buildAirportCar(variant, carIdx, totalCars, registerDoors = false) {
+      const car = new THREE.Group();
+      const len = 18.4, w = 2.84, h = 3.28;
+      const isFront = carIdx === 0;
+      const isBack = carIdx === totalCars - 1;
+      const hasPanto = carIdx === 1 || (totalCars > 3 && carIdx === 2);
+      const isTypeA = variant === 'bandara_a';
+
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.22, roughness: 0.34 });
+      const orangeMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+      const slateBlueMat = new THREE.MeshStandardMaterial({ color: 0x3b5266, metalness: 0.35, roughness: 0.42 });
+      const darkGreyMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const redSkirtMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.16, transparent: true, opacity: 0.80 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: isTypeA ? 0x1e3a5f : 0xe2e8f0, metalness: 0.3, roughness: 0.35 });
+
+      // Bodi putih utama
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), whiteMat);
+      body.position.y = 2.3;
+      car.add(body);
+
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 0.2, 0.26, len - 0.15),
+        new THREE.MeshLambertMaterial({ color: isTypeA ? 0xdbe2ea : 0x475569 })
+      );
+      roof.position.y = 4.02;
+      car.add(roof);
+
+      // AC atap & pantograf LAA
+      const acMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+      [-5.0, 0, 5.0].forEach((zA) => {
+        const ac = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 2.2), acMat);
+        ac.position.set(0, 4.24, zA);
+        car.add(ac);
+      });
+
+      if (hasPanto) {
+        const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a1.position.set(0, 4.48, -3.3); a1.rotation.x = 0.55;
+        const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a2.position.set(0, 4.98, -3.05); a2.rotation.x = -0.55;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.22), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+        shoe.position.set(0, 5.36, -2.8);
+        car.add(a1, a2, shoe);
+      }
+
+      // Livery samping khas Tipe A vs Tipe B
+      [-1, 1].forEach((side) => {
+        const xS = side * (w / 2 + 0.015);
+        if (isTypeA) {
+          // Tipe A: pita biru gelap jendela + strip oranye bawah
+          const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.25, len - 1.4), slateBlueMat);
+          band.position.set(xS, 2.75, 0);
+          car.add(band);
+
+          const oStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, len - 0.4), orangeMat);
+          oStripe.position.set(xS, 1.62, 0);
+          car.add(oStripe);
+        } else {
+          // Tipe B: bodi putih bersih dengan strip oranye tepi atas & aksen abu-biru
+          const topOrange = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, len - 0.3), orangeMat);
+          topOrange.position.set(xS, 3.68, 0);
+          car.add(topOrange);
+
+          const lowGrey = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, len - 0.4), slateBlueMat);
+          lowGrey.position.set(xS, 1.48, 0);
+          car.add(lowGrey);
+        }
+
+        // 2 pintu geser per sisi (kereta bandara)
+        [-5.2, 5.2].forEach((zD) => {
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.15, 1.3), doorMat);
+          door.position.set(side * (w / 2 + 0.025), 2.12, zD);
+          door.userData = { baseZ: zD, slideDir: 1, side };
+          car.add(door);
+          if (registerDoors) trainDoorMeshes.push(door);
+        });
+
+        [-7.8, -2.2, 0, 2.2, 7.8].forEach((zW) => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.02, 1.85), winMat);
+          win.position.set(xS + side * 0.01, 2.74, zW);
+          car.add(win);
+        });
+      });
+
+      const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.55, len - 1.2), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+      under.position.y = 0.62;
+      car.add(under);
+
+      // Muka Depan & Belakang (Tipe A: skirt merah + kopel terlihat; Tipe B: bingkai abu-biru + strip oranye tepi + skirt abu gelap)
+      if (isFront || isBack) {
+        const zF = isFront ? len / 2 + 0.02 : -(len / 2 + 0.02);
+        const dir = isFront ? 1 : -1;
+
+        // Kaca depan besar
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(w - 0.56, 1.36, 0.1), winMat);
+        windshield.position.set(0, 2.98, zF + dir * 0.03);
+        car.add(windshield);
+
+        // Papan nama generik (bukan logo KAI)
+        const plateTex = makeSignTexture(isTypeA ? 'BANDARA A' : 'BANDARA B', '#f8fafc', '#1e3a8a', 512, 128, 'AIRPORT EXPRESS');
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.46, 0.06), new THREE.MeshBasicMaterial({ map: plateTex }));
+        plate.position.set(0, 1.85, zF + dir * 0.05);
+        if (!isFront) plate.rotation.y = Math.PI;
+        car.add(plate);
+
+        if (isTypeA) {
+          // Lampu ganda atas (khas foto kiri)
+          [-0.22, 0.22].forEach((xTop) => {
+            const topL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 8), new THREE.MeshBasicMaterial({ color: isFront ? 0xfef08a : 0xef4444 }));
+            topL.rotation.x = Math.PI / 2;
+            topL.position.set(xTop, 3.84, zF + dir * 0.05);
+            car.add(topL);
+          });
+          // Skirt depan MERAH
+          const redSkirt = new THREE.Mesh(new THREE.BoxGeometry(w - 0.18, 0.62, 0.48), redSkirtMat);
+          redSkirt.position.set(0, 0.72, zF + dir * 0.14);
+          car.add(redSkirt);
+        } else {
+          // Tipe B: Bingkai sisi depan & atas ABU-BIRU + strip ORANYE di tepi samping
+          const topCollar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.46, 0.26), slateBlueMat);
+          topCollar.position.set(0, 3.82, zF - dir * 0.02);
+          car.add(topCollar);
+
+          [-1, 1].forEach((s) => {
+            const sideCollar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.1, 0.22), slateBlueMat);
+            sideCollar.position.set(s * (w / 2 - 0.06), 2.35, zF);
+            car.add(sideCollar);
+
+            const edgeOrange = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.85, 0.14), orangeMat);
+            edgeOrange.position.set(s * (w / 2 + 0.03), 2.25, zF + dir * 0.02);
+            car.add(edgeOrange);
+          });
+
+          // Display LED oranye di atas kaca
+          const ledBox = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.08), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+          ledBox.position.set(0, 3.56, zF + dir * 0.09);
+          car.add(ledBox);
+
+          // Skirt depan ABU GELAP
+          const darkSkirt = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.56, 0.44), darkGreyMat);
+          darkSkirt.position.set(0, 0.68, zF + dir * 0.12);
+          car.add(darkSkirt);
+        }
+
+        // Lampu utama bawah kiri-kanan
+        const hlCol = isFront ? 0xfef9c3 : 0xef4444;
+        [-1.02, 1.02].forEach((xL) => {
+          const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 8), new THREE.MeshBasicMaterial({ color: hlCol }));
+          hl.rotation.x = Math.PI / 2;
+          hl.position.set(xL, 1.72, zF + dir * 0.06);
+          car.add(hl);
+        });
+
+        // Kopel (Coupler) terlihat menonjol di tengah bawah
+        const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.68), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.4 }));
+        coupler.position.set(0, 1.04, zF + dir * 0.32);
+        car.add(coupler);
+      }
+
+      return car;
+    }
+
+    function buildAirportModel(variant = 'bandara_a', cars = 4) {
+      const g = new THREE.Group();
+      for (let i = 0; i < cars; i++) {
+        const c = buildAirportCar(variant, i, cars, false);
+        c.position.z = -i * 19.3;
+        g.add(c);
+      }
+      return g;
+    }
+
+    function buildCC201Locomotive(withExhaust = false) {
+      const loco = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.2 });
+      const redMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+      const blueMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+      const darkMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.15 });
+
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.42, 15.0), darkMat);
+      frame.position.y = 1.15;
+      loco.add(frame);
+
+      [-4.6, 4.6].forEach((zB) => {
+        const bog = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.72, 3.6), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+        bog.position.set(0, 0.62, zB);
+        loco.add(bog);
+      });
+
+      [7.45, -7.45].forEach((zC) => {
+        const cow = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.78, 0.55), redMat);
+        cow.position.set(0, 0.62, zC);
+        loco.add(cow);
+      });
+
+      const shortHood = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.48, 2.7), whiteMat);
+      shortHood.position.set(0, 2.1, 5.4);
+      loco.add(shortHood);
+
+      const noseTex = makeSignTexture('CC 201', '#f1f5f9', '#1d4ed8', 256, 128);
+      const noseSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.62), new THREE.MeshBasicMaterial({ map: noseTex }));
+      noseSign.position.set(0, 2.15, 6.76);
+      loco.add(noseSign);
+
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.68, 2.55, 2.8), whiteMat);
+      cab.position.set(0, 2.62, 2.85);
+      loco.add(cab);
+
+      [-0.62, 0.62].forEach((xW) => {
+        const wf = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.78, 0.1), winMat);
+        wf.position.set(xW, 3.25, 4.26);
+        loco.add(wf);
+      });
+
+      [-0.22, 0.22].forEach((xL) => {
+        const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.14, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        hl.rotation.x = Math.PI / 2;
+        hl.position.set(xL, 3.74, 4.28);
+        loco.add(hl);
+      });
+
+      const longHood = new THREE.Mesh(new THREE.BoxGeometry(2.08, 2.38, 8.2), whiteMat);
+      longHood.position.set(0, 2.52, -2.55);
+      loco.add(longHood);
+
+      [-1.06, 1.06].forEach((xM) => {
+        const redSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 7.6), redMat);
+        redSide.position.set(xM, 1.92, -2.2);
+        loco.add(redSide);
+
+        const blueAcc = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 1.4), blueMat);
+        blueAcc.position.set(xM, 1.98, -5.9);
+        loco.add(blueAcc);
+      });
+
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.45, 8), darkMat);
+      exhaust.position.set(0, 3.88, -1.2);
+      loco.add(exhaust);
+
+      if (withExhaust) {
+        exhaustParticles = [];
+        const sGeo = new THREE.SphereGeometry(0.32, 6, 6);
+        for (let i = 0; i < 8; i++) {
+          const sm = new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial({ color: 0x334155, transparent: true, opacity: 0 }));
+          sm.userData = { life: i / 8 };
+          sm.position.set(0, 4.1, -1.2);
+          loco.add(sm);
+          exhaustParticles.push(sm);
+        }
+      }
+      return loco;
+    }
+
+    function buildK3Coach(registerDoors = false) {
+      const coach = new THREE.Group();
+      const len = 18.4, w = 2.78, h = 3.18;
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.15 });
+      const orangeMat = new THREE.MeshLambertMaterial({ color: 0xf26522 });
+      const greyMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.2, transparent: true, opacity: 0.72 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), whiteMat);
+      body.position.y = 2.24;
+      coach.add(body);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 0.18, 0.28, len - 0.1), new THREE.MeshLambertMaterial({ color: 0xdbe2ea }));
+      roof.position.y = 3.92;
+      coach.add(roof);
+
+      const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.5, 0.55, len - 1.5), new THREE.MeshLambertMaterial({ color: 0x262f3b }));
+      under.position.y = 0.62;
+      coach.add(under);
+
+      [-1, 1].forEach((side) => {
+        const xS = side * (w / 2 + 0.015);
+        const oStr = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, len - 4.8), orangeMat);
+        oStr.position.set(xS, 1.55, 0);
+        coach.add(oStr);
+
+        [-7.5, 7.5].forEach((zG) => {
+          const gStr = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 1.4), greyMat);
+          gStr.position.set(xS, 1.55, zG);
+          coach.add(gStr);
+        });
+
+        [-8.35, 8.35].forEach((zD) => {
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.25, 0.95), orangeMat);
+          door.position.set(xS + side * 0.01, 2.15, zD);
+          door.userData = { baseZ: zD, slideDir: zD > 0 ? -1 : 1, side };
+          coach.add(door);
+          if (registerDoors) trainDoorMeshes.push(door);
+        });
+
+        for (let j = -4; j <= 4; j++) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.92, 1.15), winMat);
+          win.position.set(xS, 2.65, j * 1.62);
+          coach.add(win);
+        }
+      });
+      return coach;
+    }
+
+    function buildKRLModel(cars = 4) {
+      const g = new THREE.Group();
+      for (let i = 0; i < cars; i++) {
+        const c = buildKRLCar(i, cars, false);
+        c.position.z = -i * 19.2;
+        g.add(c);
+      }
+      return g;
+    }
+
+    function buildCC201TrainSimple() {
+      const g = new THREE.Group();
+      const loco = buildCC201Locomotive(false);
+      g.add(loco);
+      for (let i = 0; i < 3; i++) {
+        const c = buildK3Coach(false);
+        c.position.z = -(17.2 + i * 19.4);
+        g.add(c);
+      }
+      return g;
+    }
+
+    function buildPlayerTrain(route, stockKey) {
+      if (trainGroup) {
+        disposeObject3D(trainGroup);
+        trainGroup = null;
+      }
+      cabinPaxMesh = null;
+
+      trainGroup = new THREE.Group();
+      trainCars = [];
+      trainDoorMeshes = [];
+      exhaustParticles = [];
+
+      const activeStock = stockKey || route.rollingStock;
+      const spec = TRAIN_SPECS[activeStock];
+
+      if (activeStock === 'bandara_a' || activeStock === 'bandara_b') {
+        for (let i = 0; i < spec.cars; i++) {
+          const car = buildAirportCar(activeStock, i, spec.cars, true);
+          car.userData = { offset: i * 19.5 + 9.3, wheelbase: 11.8 };
+          trainGroup.add(car);
+          trainCars.push(car);
+        }
+      } else if (spec.type === 'krl') {
+        for (let i = 0; i < spec.cars; i++) {
+          const car = buildKRLCar(i, spec.cars, true);
+          car.userData = { offset: i * 19.3 + 9.2, wheelbase: 11.6 };
+          trainGroup.add(car);
+          trainCars.push(car);
+        }
+      } else {
+        const loco = buildCC201Locomotive(true);
+        loco.userData = { offset: 7.8, wheelbase: 9.2 };
+        trainGroup.add(loco);
+        trainCars.push(loco);
+        let off = 25.5;
+        for (let i = 0; i < 4; i++) {
+          const k3 = buildK3Coach(true);
+          k3.userData = { offset: off, wheelbase: 12.0 };
+          trainGroup.add(k3);
+          trainCars.push(k3);
+          off += 19.5;
+        }
+      }
+
+      scene.add(trainGroup);
+      updatePlayerTrainTransforms();
+      buildCabinPassengersInstanced();
+      updateCabinPassengersVisual();
+    }
+
+    function updatePlayerTrainTransforms() {
+      trainCars.forEach((car) => {
+        const cd = Math.max(12, state.dist - car.userData.offset);
+        const hw = car.userData.wheelbase * 0.5;
+        const ff = getTrackFrame(Math.min(routeLengthActual - 2, cd + hw), 0);
+        const fr = getTrackFrame(Math.max(2, cd - hw), 0);
+        car.position.copy(ff.pos).add(fr.pos).multiplyScalar(0.5);
+        car.lookAt(ff.pos);
+        car.updateMatrixWorld();
+      });
+    }
+
+    // =========================================================================
+    // MULTI-TRAIN AI + PERBAIKAN B11 (POOL AI TIDAK TERKUNCI PADA krl_emu)
+    // =========================================================================
+    function initAITraffic(route) {
+      aiMeshPoolKRL.forEach((m) => disposeObject3D(m));
+      aiMeshPoolMerak.forEach((m) => disposeObject3D(m));
+      aiMeshPoolKRL = [];
+      aiMeshPoolMerak = [];
+      aiTrains = [];
+
+      const isElectricLine = TRAIN_SPECS[route.rollingStock].type === 'krl';
+
+      // Perbaikan B11: pilih model pool AI berdasarkan jenis listrik/bandara, bukan hardcoded 'krl_emu'
+      for (let i = 0; i < 6; i++) {
+        let mesh;
+        if (!isElectricLine) {
+          mesh = buildCC201TrainSimple();
+        } else if (route.id === 'bandara') {
+          mesh = buildAirportModel(i % 2 === 0 ? 'bandara_a' : 'bandara_b', 4);
+        } else {
+          mesh = buildKRLModel(4);
+        }
+        mesh.visible = false;
+        scene.add(mesh);
+        if (isElectricLine) aiMeshPoolKRL.push(mesh);
+        else aiMeshPoolMerak.push(mesh);
+      }
+
+      let idCounter = 1;
+      if (route.doubleTrack) {
+        for (let i = 0; i < 6; i++) {
+          const startD = 1150 + i * Math.max(450, Math.floor((route.length - 1500) / 6));
+          if (startD >= route.length - 250) continue;
+          aiTrains.push({
+            id: `AI-${route.id === 'bandara' ? 'BND' : 'KRL'}-S${idCounter++}`,
+            scope: 'local_same',
+            type: 'krl',
+            dist: startD,
+            dir: 1,
+            latOffset: 0,
+            speed: 14,
+            maxSpeed: route.id === 'bandara' ? 19.5 : 17.5,
+            stoppedTimer: 0,
+            lod: 1,
+            mesh: null
+          });
+        }
+        for (let i = 0; i < 8; i++) {
+          const startD = 420 + i * Math.max(350, Math.floor((route.length - 550) / 8));
+          if (startD >= route.length - 120) continue;
+          aiTrains.push({
+            id: `AI-${route.id === 'bandara' ? 'BND' : 'KRL'}-O${idCounter++}`,
+            scope: 'local_opp',
+            type: 'krl',
+            dist: startD,
+            dir: -1,
+            latOffset: 4.6,
+            speed: 16.5,
+            maxSpeed: 18.5,
+            stoppedTimer: 0,
+            lod: 1,
+            mesh: null
+          });
+        }
+      } else {
+        for (let i = 0; i < 4; i++) {
+          aiTrains.push({
+            id: `AI-MRK-S${idCounter++}`,
+            scope: 'local_same',
+            type: 'merak',
+            dist: 1800 + i * 2200,
+            dir: 1,
+            latOffset: 0,
+            speed: 11,
+            maxSpeed: 14.5,
+            stoppedTimer: 0,
+            lod: 1,
+            mesh: null
+          });
+        }
+        const sidingStations = route.stations.filter((s) => s.siding && !s.isStart && !s.isTerminal);
+        sidingStations.forEach((st) => {
+          aiTrains.push({
+            id: `AI-MRK-X${idCounter++}`,
+            scope: 'local_siding',
+            type: 'merak',
+            dist: st.dist - 15,
+            dir: -1,
+            latOffset: 4.6,
+            speed: 0,
+            maxSpeed: 12,
+            stoppedTimer: 0,
+            lod: 1,
+            mesh: null
+          });
+        });
+      }
+
+      const otherRoutes = Object.keys(OSM_DATASET.routes).filter((k) => k !== route.id);
+      while (aiTrains.length < 24) {
+        const rk = otherRoutes[aiTrains.length % otherRoutes.length];
+        const rObj = OSM_DATASET.routes[rk];
+        const rType = TRAIN_SPECS[rObj.rollingStock].type;
+        aiTrains.push({
+          id: `AI-NET-${rk.toUpperCase()}-${idCounter++}`,
+          scope: 'network_bg',
+          type: rType,
+          dist: Math.random() * rObj.length,
+          routeLen: rObj.length,
+          dir: aiTrains.length % 2 === 0 ? 1 : -1,
+          speed: rType === 'krl' ? 16 : 12.5,
+          maxSpeed: 17,
+          stoppedTimer: 0,
+          lod: 1,
+          mesh: null
+        });
+      }
+    }
+
+    function getTrainLength(type) {
+      return type === 'merak' ? 94 : 78;
+    }
+
+    function findSafeRelocateDist(ai, route, preferredDist, minPlayerGap = 600, minTrainGap = 240) {
+      const minBound = 120;
+      const maxBound = route.length - 160;
+      const span = Math.max(200, maxBound - minBound);
+      const step = 260;
+      const maxTries = Math.ceil(span / step);
+
+      for (let i = 0; i < maxTries; i++) {
+        const cand = minBound + ((((preferredDist - minBound + i * step) % span) + span) % span);
+        if (Math.abs(ai.latOffset) < 1.5 && Math.abs(cand - state.dist) < minPlayerGap) continue;
+        let blocked = false;
+        for (const other of aiTrains) {
+          if (other === ai || other.scope === 'network_bg') continue;
+          if (Math.abs(other.latOffset - ai.latOffset) < 1.5 && Math.abs(cand - other.dist) < minTrainGap) {
+            blocked = true;
+            break;
+          }
+        }
+        if (!blocked) return cand;
+      }
+      return null;
+    }
+
+    function detectTrackCollisions() {
+      const entities = [];
+      const playerLen = getTrainLength(state.spec.type);
+      entities.push({
+        id: 'PLAYER',
+        isPlayer: true,
+        lat: 0,
+        minD: state.dist - playerLen,
+        maxD: state.dist,
+        ref: null
+      });
+
+      for (const ai of aiTrains) {
+        if (ai.scope === 'network_bg') continue;
+        const len = getTrainLength(ai.type);
+        const minD = ai.dir > 0 ? (ai.dist - (len - 9)) : (ai.dist - 9);
+        const maxD = ai.dir > 0 ? (ai.dist + 9) : (ai.dist + (len - 9));
+        entities.push({ id: ai.id, isPlayer: false, lat: ai.latOffset, minD, maxD, ref: ai });
+      }
+
+      const currentOverlaps = new Set();
+      for (let i = 0; i < entities.length; i++) {
+        for (let j = i + 1; j < entities.length; j++) {
+          const a = entities[i];
+          const b = entities[j];
+          if (Math.abs(a.lat - b.lat) >= 1.5) continue;
+          if (!(a.maxD > b.minD && b.maxD > a.minD)) continue;
+
+          const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+          currentOverlaps.add(key);
+
+          if (!activeCollisionPairs.has(key)) {
+            activeCollisionPairs.add(key);
+            state.aiCollisions++;
+
+            if (a.isPlayer || b.isPlayer) {
+              state.speed = 0;
+              state.throttle = 0;
+              state.emergency = true;
+              state.brake = state.spec.maxBrake;
+              const other = a.isPlayer ? b : a;
+              if (other.ref) other.ref.speed = 0;
+              penalize(300, `💥 TABRAKAN dengan ${other.id} di rel yang sama! -300 Skor`);
+            } else {
+              const stopA = a.ref.dir > 0 ? (a.ref.dist < b.ref.dist) : (a.ref.dist > b.ref.dist);
+              if (stopA) a.ref.speed = 0;
+              else b.ref.speed = 0;
+            }
+          }
+        }
+      }
+
+      for (const key of activeCollisionPairs) {
+        if (!currentOverlaps.has(key)) activeCollisionPairs.delete(key);
+      }
+    }
+
+    function updateBlockSignalsAndAI(dt) {
+      const route = state.route;
+
+      signalBlocks.forEach((b) => { b.occupied = false; });
+      const markOccupied = (d) => {
+        for (const b of signalBlocks) {
+          if (d >= b.startDist && d < b.endDist) b.occupied = true;
+        }
+      };
+      markOccupied(state.dist);
+      aiTrains.forEach((ai) => {
+        if (ai.scope === 'local_same') markOccupied(ai.dist);
+      });
+
+      for (let i = 0; i < signalBlocks.length; i++) {
+        const b = signalBlocks[i];
+        const next1 = signalBlocks[i + 1];
+        const next2 = signalBlocks[i + 2];
+        if (next1 && next1.occupied) b.state = 'red';
+        else if (next2 && next2.occupied) b.state = 'yellow';
+        else b.state = 'green';
+
+        b.mR.color.setHex(b.state === 'red' ? 0xff2233 : 0x2a0808);
+        b.mY.color.setHex(b.state === 'yellow' ? 0xffbb00 : 0x2a1f06);
+        b.mG.color.setHex(b.state === 'green' ? 0x10ff70 : 0x082a16);
+      }
+
+      // Perbaikan B11: pilih pool berdasarkan spec.type, bukan hardcoded 'krl_emu'
+      const pool = state.spec.type === 'krl' ? aiMeshPoolKRL : aiMeshPoolMerak;
+
+      aiTrains.forEach((ai) => {
+        if (ai.scope === 'network_bg') {
+          ai.dist += ai.dir * ai.speed * dt;
+          if (ai.dist > ai.routeLen) ai.dist = 50;
+          if (ai.dist < 0) ai.dist = ai.routeLen - 50;
+          ai.lod = 1;
+          return;
+        }
+
+        if (ai.scope === 'local_same') {
+          let mustStop = false;
+          let targetSpd = ai.maxSpeed;
+
+          const gapToPlayer = state.dist - ai.dist;
+          if (gapToPlayer > 0 && gapToPlayer < 260) {
+            if (gapToPlayer < 135) mustStop = true;
+            else targetSpd = Math.min(targetSpd, 7);
+          }
+
+          for (const other of aiTrains) {
+            if (other === ai || other.scope !== 'local_same') continue;
+            const g = other.dist - ai.dist;
+            if (g > 0 && g < 260) {
+              if (g < 145) mustStop = true;
+              else targetSpd = Math.min(targetSpd, 6);
+            }
+          }
+
+          for (const b of signalBlocks) {
+            const ds = b.signalDist - ai.dist;
+            if (ds > 10 && ds < 140) {
+              if (b.state === 'red') mustStop = true;
+              else if (b.state === 'yellow') targetSpd = Math.min(targetSpd, 10);
+            }
+          }
+
+          if (mustStop) {
+            ai.speed = Math.max(0, ai.speed - 4.5 * dt);
+            ai.stoppedTimer += dt;
+            if (ai.stoppedTimer > 22 && Math.abs(ai.dist - state.dist) > 500) {
+              const safeD = findSafeRelocateDist(ai, route, ai.dist + 550, 600, 240);
+              if (safeD !== null) {
+                ai.dist = safeD;
+                ai.speed = 0;
+                ai.stoppedTimer = 0;
+                state.deadlockRecoveries++;
+              }
+            }
+          } else {
+            ai.stoppedTimer = 0;
+            ai.speed += (targetSpd - ai.speed) * Math.min(1, dt * 1.4);
+          }
+
+          ai.dist += ai.speed * dt;
+          if (ai.dist > route.length - 120) {
+            const safeD = findSafeRelocateDist(ai, route, 160, 600, 240);
+            if (safeD !== null) {
+              ai.dist = safeD;
+              ai.speed = 6;
+            } else {
+              ai.dist = route.length - 120;
+              ai.speed = 0;
+            }
+          }
+        } else if (ai.scope === 'local_opp') {
+          ai.dist -= ai.speed * dt;
+          if (ai.dist < 80) {
+            const safeD = findSafeRelocateDist(ai, route, route.length - 180, 0, 240);
+            if (safeD !== null) ai.dist = safeD;
+            else { ai.dist = 80; ai.speed = 0; }
+          }
+        } else if (ai.scope === 'local_siding') {
+          const rel = state.dist - ai.dist;
+          if (rel > 95 && rel < 210) ai.speed = 4.5;
+          else ai.speed = 0;
+          ai.dist -= ai.speed * dt;
+        }
+
+        const distToPlayer = Math.abs(ai.dist - state.dist);
+        if (distToPlayer <= 450) {
+          ai.lod = 0;
+          if (!ai.mesh) {
+            const free = pool.find((m) => !m.userData.inUse);
+            if (free) {
+              free.userData.inUse = true;
+              ai.mesh = free;
+            }
+          }
+          if (ai.mesh) {
+            ai.mesh.visible = true;
+            const f = getTrackFrame(ai.dist, ai.latOffset);
+            ai.mesh.position.copy(f.pos);
+            if (ai.dir > 0) ai.mesh.lookAt(f.pos.clone().add(f.tan));
+            else ai.mesh.lookAt(f.pos.clone().sub(f.tan));
+          }
+        } else {
+          ai.lod = 1;
+          if (ai.mesh) {
+            ai.mesh.visible = false;
+            ai.mesh.userData.inUse = false;
+            ai.mesh = null;
+          }
+        }
+      });
+
+      detectTrackCollisions();
+
+      let upcoming = null;
+      for (const b of signalBlocks) {
+        const dSig = b.signalDist - state.dist;
+        if (dSig < -2 && dSig > -24 && b.state === 'red' && !state.spadTriggered[b.idx]) {
+          state.spadTriggered[b.idx] = true;
+          penalize(150, '🚨 MELANGGAR SINYAL MERAH (SPAD)! -150 Skor');
+        }
+        if (dSig > 0 && (!upcoming || dSig < upcoming.signalDist - state.dist)) {
+          upcoming = b;
+        }
+      }
+
+      if (upcoming && (upcoming.signalDist - state.dist) < 520) {
+        state.activeSignal = upcoming.state;
+        state.speedLimit = upcoming.state === 'red' ? 30 : (upcoming.state === 'yellow' ? 40 : route.baseSpeedLimit);
+      } else {
+        state.activeSignal = 'green';
+        state.speedLimit = route.baseSpeedLimit;
+      }
+
+      const kmh = state.speed * 3.6;
+      state.overspeedCooldown = Math.max(0, state.overspeedCooldown - dt);
+      if (kmh > state.speedLimit + 4 && state.overspeedCooldown <= 0) {
+        penalize(25, `⚠️ OVERSPEED! Batas ${state.speedLimit} km/j (-25 Skor)`);
+        state.overspeedCooldown = 3.5;
+      }
+    }
+
+    // =========================================================================
+    // CUACA, PENCAHAYAAN & PARTIKEL HUJAN
+    // =========================================================================
+    function buildRainSystem() {
+      const cnt = 900;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(cnt * 3);
+      for (let i = 0; i < cnt; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 75;
+        pos[i * 3 + 1] = Math.random() * 34;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 75;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      rainSystem = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.22, transparent: true, opacity: 0.72 }));
+      rainSystem.visible = false;
+      scene.add(rainSystem);
+    }
+
+    function applyEnvironmentLighting() {
+      if (!scene) return;
+      const prof = DEMAND_PROFILES[state.demandKey];
+      const isRain = state.weather === 'rain';
+
+      if (isRain) {
+        scene.background = new THREE.Color(0x475569);
+        scene.fog = new THREE.FogExp2(0x475569, 0.0040);
+        sunLight.intensity = 0.45;
+        hemiLight.intensity = 0.55;
+      } else {
+        scene.background = new THREE.Color(prof.sky);
+        scene.fog = new THREE.FogExp2(prof.fog, 0.0013);
+        sunLight.color.setHex(prof.sunColor);
+        sunLight.intensity = prof.sunInt;
+        sunLight.position.set(...prof.sunPos);
+        hemiLight.color.setHex(prof.hemiSky);
+        hemiLight.groundColor.setHex(prof.hemiGnd);
+        hemiLight.intensity = 0.72;
+      }
+      if (rainSystem) rainSystem.visible = isRain;
+
+      const wIcon = document.getElementById('hud-weather-icon');
+      if (wIcon) wIcon.textContent = isRain ? '🌧️' : '☀️';
+      const tLbl = document.getElementById('hud-time-label');
+      if (tLbl) tLbl.textContent = prof.label;
+      const adh = document.getElementById('hud-adhesion-mini');
+      if (adh) adh.textContent = isRain ? 'Rel Basah (Adhesi Rendah!)' : `Rel Kering • ${prof.name}`;
+    }
+
+    // =========================================================================
+    // LOOP FISIKA UTAMA & LOGIKA STASIUN (TAHAP 3B: BEBAS PENALTI PASS/INACTIVE)
+    // =========================================================================
+    function updateSimulation(dt) {
+      const route = state.route;
+      const spec = state.spec;
+      state.elapsedTime += dt;
+
+      const fNow = getTrackFrame(state.dist, 0);
+      state.grade = fNow.tan.y;
+
+      const targetRpm = state.throttle / spec.maxNotch;
+      state.dieselRpm += (targetRpm - state.dieselRpm) * Math.min(1, dt * (spec.airBrake ? 1.1 : 6.0));
+
+      if (spec.airBrake) {
+        state.targetPipeBar = state.emergency ? 0.0 : (5.0 - (state.brake / spec.maxBrake) * 1.5);
+        const rate = state.emergency ? 2.1 : (state.targetPipeBar < state.brakePipeBar ? 0.52 : 0.40);
+        if (state.brakePipeBar < state.targetPipeBar) state.brakePipeBar = Math.min(state.targetPipeBar, state.brakePipeBar + rate * dt);
+        else if (state.brakePipeBar > state.targetPipeBar) state.brakePipeBar = Math.max(state.targetPipeBar, state.brakePipeBar - rate * dt);
+      } else {
+        state.brakePipeBar = 5.0;
+      }
+
+      const canTract = !state.doorsOpen && !state.emergency && state.brake === 0;
+      const effNotch = canTract ? (spec.airBrake ? state.dieselRpm : state.throttle / spec.maxNotch) : 0;
+      const v = Math.max(0, state.speed);
+
+      let fTract = 0;
+      if (effNotch > 0.005) {
+        const pNow = spec.maxPowerW * effNotch;
+        fTract = Math.min(spec.maxTractiveN * effNotch, pNow / Math.max(2.2, v));
+        if (v * 3.6 >= spec.maxSpeedKmh) fTract = 0;
+      }
+
+      const brakeRatio = spec.airBrake
+        ? THREE.MathUtils.clamp((5.0 - state.brakePipeBar) / 1.5, 0, 1.35)
+        : (state.emergency ? 1.42 : state.brake / spec.maxBrake);
+      let fBrake = spec.maxBrakeN * brakeRatio;
+
+      const mu = state.weather === 'rain' ? 0.13 : 0.30;
+      const maxTractAdh = (spec.mass * spec.adhesionMassRatio) * 9.81 * mu;
+      const maxBrakeAdh = spec.mass * 9.81 * mu;
+
+      state.wheelSlip = false;
+      if (fTract > maxTractAdh) { fTract = maxTractAdh * 0.58; state.wheelSlip = true; }
+      if (v > 0.6 && fBrake > maxBrakeAdh) { fBrake = maxBrakeAdh * 0.68; state.wheelSlip = true; }
+      if (state.wheelSlip) state.smoothScore = Math.max(40, state.smoothScore - 3.5 * dt);
+
+      const fDavis = v > 0.05 ? (spec.davisA + spec.davisB * v + spec.davisC * v * v) : 0;
+      const fGrade = spec.mass * 9.81 * state.grade;
+
+      let fNet = fTract - fDavis - fGrade;
+      if (v > 0.02) {
+        fNet -= fBrake;
+      } else if (fNet < fBrake + 6200) {
+        fNet = 0;
+        state.speed = 0;
+      }
+
+      state.speed = Math.max(0, state.speed + (fNet / spec.mass) * dt);
+      state.dist = Math.min(route.length - 18, state.dist + state.speed * dt);
+      if (state.dist >= route.length - 18) state.speed = 0;
+
+      const tgtDoor = state.doorsOpen ? 1 : 0;
+      state.doorAnim += (tgtDoor - state.doorAnim) * Math.min(1, dt * 5);
+      trainDoorMeshes.forEach((dm) => {
+        const mult = dm.userData.side > 0 ? 1 : 0;
+        dm.position.z = dm.userData.baseZ + state.doorAnim * 0.58 * dm.userData.slideDir * mult;
+      });
+
+      if (exhaustParticles.length > 0) {
+        exhaustParticles.forEach((sm) => {
+          sm.userData.life += dt * (0.65 + state.dieselRpm * 1.45);
+          if (sm.userData.life > 1) sm.userData.life = 0;
+          const t = sm.userData.life;
+          sm.position.set(0, 4.0 + t * 2.9, -1.2 - t * (1.2 + state.speed * 0.2));
+          const sc = 0.6 + t * (1.1 + state.dieselRpm * 1.5);
+          sm.scale.set(sc, sc, sc);
+          sm.material.opacity = (1 - t) * (0.12 + state.dieselRpm * 0.56);
+        });
+      }
+
+      updateBlockSignalsAndAI(dt);
+      updateCrossings(dt);
+      updateStationAndBoarding(dt);
+      updatePlayerTrainTransforms();
+      updateCabinPassengersVisual();
+
+      if (rainSystem && state.weather === 'rain') {
+        const hp = trainCars[0].position;
+        rainSystem.position.set(hp.x, hp.y, hp.z);
+        const pa = rainSystem.geometry.attributes.position;
+        for (let i = 0; i < pa.count; i++) {
+          let py = pa.getY(i) - 38 * dt;
+          if (py < -2) py = 32;
+          pa.setY(i, py);
+        }
+        pa.needsUpdate = true;
+      }
+
+      updateCamera();
+      audio.update();
+      updateHUD();
+    }
+
+    function updateCrossings(dt) {
+      const blink = Math.floor(state.elapsedTime * 6) % 2 === 0;
+      crossingObjects.forEach((cr) => {
+        let near = Math.abs(cr.dist - state.dist) < 190;
+        if (!near) {
+          for (const ai of aiTrains) {
+            if (ai.lod === 0 && Math.abs(cr.dist - ai.dist) < 160) { near = true; break; }
+          }
+        }
+        cr.closedAmount += ((near ? 1 : 0) - cr.closedAmount) * Math.min(1, dt * 3.5);
+        cr.arms.forEach((a) => { a.pivot.rotation.x = a.dir * (1 - cr.closedAmount) * 1.35; });
+        cr.lamps.forEach((lm, i) => {
+          lm.color.setHex(near ? ((blink ? i === 0 : i === 1) ? 0xff1e2d : 0x3b0a0a) : 0x3b0a0a);
+        });
+      });
+    }
+
+    let announceTimer = null;
+    function showStationAnnouncement(stationName, isTerminal) {
+      audio.playStationChime();
+      const el = document.getElementById('hud-announcement');
+      el.textContent = isTerminal
+        ? `🔊 Stasiun akhir: ${stationName}. Pintu sebelah kiri akan dibuka. Periksa kembali barang bawaan Anda.`
+        : `🔊 Stasiun berikutnya: ${stationName}. Pintu sebelah kiri akan dibuka. Hati-hati melangkah.`;
+      el.classList.remove('hidden');
+      clearTimeout(announceTimer);
+      announceTimer = setTimeout(() => el.classList.add('hidden'), 5200);
+    }
+
+    // TAHAP 3B: Hapus penalti "melewati stasiun" untuk stasiun pass / inactive
+    function updateStationAndBoarding(dt) {
+      const route = state.route;
+      const st = route.stations[state.nextStationIdx];
+      if (!st) return;
+
+      const diff = st.dist - state.dist;
+      const isStopStation = st.service === 'stop';
+
+      // Jika stasiun bertipe 'pass' atau 'inactive': lewati langsung tanpa penalti & tanpa panel berhenti
+      if (!isStopStation) {
+        document.getElementById('hud-station-panel').classList.add('hidden');
+        if (diff < 180 && !state.stationAnnounced[state.nextStationIdx]) {
+          state.stationAnnounced[state.nextStationIdx] = true;
+          const tag = st.service === 'inactive' ? 'Tidak Aktif' : 'Tidak Berhenti';
+          showToast(`⏭️ Melintas langsung St. ${st.name} (${tag})`);
+        }
+        if (diff < -25 && !state.stationServiced[state.nextStationIdx]) {
+          state.stationServiced[state.nextStationIdx] = true;
+          if (state.nextStationIdx < route.stations.length - 1) state.nextStationIdx++;
+        }
+        return;
+      }
+
+      const inZone = diff <= 28 && diff >= -22;
+      const stopped = state.speed * 3.6 < 0.6;
+
+      if (diff < 280 && diff > 40 && !state.stationAnnounced[state.nextStationIdx]) {
+        state.stationAnnounced[state.nextStationIdx] = true;
+        showStationAnnouncement(st.name, !!st.isTerminal);
+      }
+
+      if (diff < -42 && !state.stationServiced[state.nextStationIdx] && !st.isTerminal) {
+        penalize(120, `⚠️ Melewati Stasiun ${st.name}! -120 Skor`);
+        state.stationServiced[state.nextStationIdx] = true;
+        if (state.nextStationIdx < route.stations.length - 1) state.nextStationIdx++;
+      }
+
+      const atRangkas = route.stations.some((s) => s.hub === 'RANGKASBITUNG' && Math.abs(s.dist - state.dist) < 38);
+      const swBtn = document.getElementById('btn-quick-switch');
+      if (atRangkas && stopped) {
+        swBtn.classList.remove('hidden');
+        swBtn.textContent = route.id === 'hijau'
+          ? '🔄 Transit di Rangkasbitung: Ganti ke CC 201 + K3 (Merak)'
+          : '🔄 Transit di Rangkasbitung: Ganti ke KRL Hijau (→ Tanah Abang)';
+      } else {
+        swBtn.classList.add('hidden');
+      }
+
+      const panel = document.getElementById('hud-station-panel');
+      const statusEl = document.getElementById('hud-station-status');
+      const accEl = document.getElementById('hud-stop-accuracy');
+      const barEl = document.getElementById('hud-dwell-bar');
+      const dwellEl = document.getElementById('hud-dwell-text');
+
+      if (inZone && !state.stationServiced[state.nextStationIdx]) {
+        panel.classList.remove('hidden');
+        const absErr = Math.abs(diff);
+        accEl.textContent = `Offset dari marka STOP: ${absErr.toFixed(1)} m`;
+
+        if (!stopped) {
+          statusEl.textContent = `Masuk Peron St. ${st.name} — Berhenti Halus`;
+          barEl.style.width = '0%';
+          dwellEl.textContent = 'Menunggu berhenti...';
+        } else if (!state.doorsOpen) {
+          if (state.dwellProgress >= state.dwellTarget && state.dwellTarget > 0 && state.stationBoardingCount > 0) {
+            completeStationStop(st, absErr);
+            panel.classList.add('hidden');
+          } else {
+            statusEl.textContent = `Berhenti di St. ${st.name}! Tekan PINTU (O)`;
+            dwellEl.textContent = 'Buka pintu kiri untuk naik-turun penumpang';
+          }
+        } else {
+          if (state.stationBoardingCount === 0) {
+            const boardPax = platformPaxData.filter((p) => p.stationIdx === state.nextStationIdx && p.role === 'board' && p.active && !p.boarded);
+            const alightPax = platformPaxData.filter((p) => p.stationIdx === state.nextStationIdx && p.role === 'alight' && p.active && !p.alighted);
+            state.stationBoardingCount = Math.max(8, (boardPax.length + alightPax.length) * 2);
+            state.dwellTarget = state.spec.baseDwell + Math.min(8.5, state.stationBoardingCount / state.spec.doorFlowRate);
+          }
+
+          state.dwellProgress = Math.min(state.dwellTarget, state.dwellProgress + dt);
+          const pct = (state.dwellProgress / state.dwellTarget) * 100;
+          barEl.style.width = `${pct}%`;
+          dwellEl.textContent = `${state.dwellProgress.toFixed(1)} / ${state.dwellTarget.toFixed(1)} dtk`;
+
+          let moved = false;
+          platformPaxData.forEach((p) => {
+            if (p.stationIdx !== state.nextStationIdx || !p.active) return;
+            if (p.role === 'board' && !p.boarded) {
+              p.curPos.addScaledVector(p.rightVec, 1.35 * dt);
+              moved = true;
+              if (p.curPos.distanceTo(p.basePos) > 1.75) {
+                p.boarded = true;
+                state.cabinPassengers = Math.min(state.spec.capacity, state.cabinPassengers + 3);
+              }
+            } else if (p.role === 'alight' && !p.alighted) {
+              if (p.delay > 0) {
+                p.delay -= dt;
+              } else {
+                p.alightingStarted = true;
+                p.curPos.addScaledVector(p.rightVec, -1.25 * dt);
+                moved = true;
+                if (p.curPos.distanceTo(p.basePos) > 2.4) {
+                  p.alighted = true;
+                  state.cabinPassengers = Math.max(st.isTerminal ? 0 : 12, state.cabinPassengers - 3);
+                }
+              }
+            }
+          });
+          if (moved) syncPlatformPassengerMatrices();
+
+          if (state.dwellProgress >= state.dwellTarget) {
+            if (st.isTerminal) {
+              completeStationStop(st, absErr);
+              panel.classList.add('hidden');
+            } else {
+              statusEl.textContent = `Naik-turun selesai! Tutup Pintu (O) untuk berangkat`;
+            }
+          } else {
+            statusEl.textContent = `Penumpang Naik & Turun di St. ${st.name}...`;
+          }
+        }
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function completeStationStop(st, absErr) {
+      state.stationServiced[state.nextStationIdx] = true;
+      state.stopOffsets.push(absErr);
+
+      const stopBonus = absErr <= 3.5 ? 120 : (absErr <= 9 ? 80 : 45);
+      const onTime = state.elapsedTime <= state.nextStationETA + 20;
+      const schedBonus = onTime ? 60 : 20;
+      if (!onTime) state.scheduleScore = Math.max(50, state.scheduleScore - 8);
+
+      if (st.isTerminal) state.cabinPassengers = 0;
+
+      state.score += stopBonus + schedBonus;
+      state.dwellProgress = 0;
+      state.stationBoardingCount = 0;
+
+      showToast(`✅ St. ${st.name} selesai! Offset ${absErr.toFixed(1)}m (+${stopBonus + schedBonus} Skor)`);
+
+      if (st.isTerminal) {
+        finishRoute();
+      } else {
+        state.nextStationIdx++;
+        state.nextStationETA = state.elapsedTime + 90;
+      }
+    }
+
+    function finishRoute() {
+      state.finished = true;
+      state.running = false;
+      audio.setHorn(false);
+
+      const avgOff = state.stopOffsets.length
+        ? (state.stopOffsets.reduce((a, b) => a + b, 0) / state.stopOffsets.length) : 0;
+
+      document.getElementById('eval-schedule').textContent = `${Math.round(state.scheduleScore)}%`;
+      document.getElementById('eval-smooth').textContent = `${Math.round(state.smoothScore)}%`;
+      document.getElementById('eval-stop').textContent = `${avgOff.toFixed(1)} m`;
+      document.getElementById('eval-total').textContent = Math.round(state.score);
+
+      const title = document.getElementById('modal-title');
+      const desc = document.getElementById('modal-desc');
+      const icon = document.getElementById('modal-icon');
+      const btn = document.getElementById('modal-primary-btn');
+
+      if (state.routeKey === 'hijau' && !state.routeReversed) {
+        icon.textContent = '🔄🚉';
+        title.textContent = 'Transit di Stasiun Rangkasbitung!';
+        desc.textContent = 'Layanan KRL Jalur Hijau berakhir di Rangkasbitung. Penumpang melanjutkan perjalanan dengan Kereta Lokal Merak (CC 201 + 4 K3) di rel tunggal non-listrik.';
+        btn.textContent = '🚂 Lanjut Kemudikan CC 201 + K3 ke Merak';
+        btn.onclick = () => startGame('merak', { reverse: false });
+      } else if (state.routeKey === 'hijau' && state.routeReversed) {
+        icon.textContent = '🏆⚡';
+        title.textContent = 'Tiba di Stasiun Tanah Abang!';
+        desc.textContent = 'Dinas KRL Jalur Hijau dari Rangkasbitung menuju Tanah Abang selesai dengan selamat.';
+        btn.textContent = '▶ Dinas Kembali Tanah Abang → Rangkasbitung';
+        btn.onclick = () => startGame('hijau', { reverse: false });
+      } else if (state.routeKey === 'merak') {
+        icon.textContent = '🌊🏆';
+        title.textContent = 'Tiba di Stasiun Pesisir Merak!';
+        desc.textContent = 'Dinas Kereta Lokal Merak (CC 201 + 4 K3) selesai. Peralihan kembali ke KRL Hijau dilakukan di hub Rangkasbitung.';
+        btn.textContent = '⚡ Transit Rangkasbitung: KRL Hijau → Tanah Abang';
+        btn.onclick = () => startGame('hijau', { reverse: true });
+      } else if (state.routeKey === 'bandara') {
+        icon.textContent = '✈️🏆';
+        title.textContent = 'Tiba di Stasiun Bandara Soekarno-Hatta!';
+        desc.textContent = `Dinas ${state.spec.label} selesai dengan selamat di bawah kanopi rangka baja Soekarno-Hatta.`;
+        const altStock = state.activeRollingStock === 'bandara_a' ? 'bandara_b' : 'bandara_a';
+        btn.textContent = `✈️ Coba Rangkaian ${altStock === 'bandara_a' ? 'Tipe A' : 'Tipe B'}`;
+        btn.onclick = () => { setAirportStock(altStock); startGame('bandara', { rollingStock: altStock }); };
+      } else {
+        icon.textContent = '🏆⚡';
+        title.textContent = `Dinas ${state.route.name} Selesai!`;
+        desc.textContent = 'Seluruh stasiun berhasil dilayani dengan aman bersama kereta AI di jaringan Jabodetabek.';
+        btn.textContent = '✈️ Coba Rute Bandara Soekarno-Hatta';
+        btn.onclick = () => startGame('bandara', { rollingStock: state.selectedAirportStock });
+      }
+
+      document.getElementById('finish-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // KAMERA, TOAST & PEMBARUAN HUD
+    // =========================================================================
+    function updateCamera() {
+      if (!trainCars.length) return;
+      const head = trainCars[0];
+      const f = getTrackFrame(state.dist, 0);
+
+      if (state.cameraMode === 0) {
+        const eyeH = state.spec.type === 'krl' ? 3.12 : 3.28;
+        const fwd = state.spec.type === 'krl' ? -0.4 : -2.6;
+        camera.position.copy(f.pos).addScaledVector(f.tan, fwd).add(new THREE.Vector3(0, eyeH, 0));
+        const look = f.pos.clone()
+          .addScaledVector(f.tan, 48)
+          .addScaledVector(f.right, Math.sin(state.camYaw) * 20)
+          .add(new THREE.Vector3(0, 2.2 + state.camPitch * 8, 0));
+        camera.lookAt(look);
+      } else if (state.cameraMode === 1) {
+        const dBack = 29;
+        const off = f.tan.clone().multiplyScalar(-dBack * Math.cos(state.camYaw))
+          .addScaledVector(f.right, Math.sin(state.camYaw) * dBack);
+        const tgt = head.position.clone().add(off).add(new THREE.Vector3(0, 10.5 + state.camPitch * 8, 0));
+        camera.position.lerp(tgt, 0.14);
+        camera.lookAt(head.position.clone().addScaledVector(f.tan, 6).add(new THREE.Vector3(0, 2.2, 0)));
+      } else {
+        const tgt = f.pos.clone()
+          .addScaledVector(f.tan, 16 * Math.cos(state.camYaw))
+          .addScaledVector(f.right, -19)
+          .add(new THREE.Vector3(0, 4.4 + state.camPitch * 4, 0));
+        camera.position.lerp(tgt, 0.12);
+        camera.lookAt(head.position.clone().add(new THREE.Vector3(0, 2.0, 0)));
+      }
+    }
+
+    let toastTimer = null, alertTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('hud-toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function showAlertBanner(msg) {
+      const el = document.getElementById('hud-alert-banner');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(alertTimer);
+      alertTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function penalize(pts, msg) {
+      state.score = Math.max(0, state.score - pts);
+      state.violations++;
+      audio.playBell('warn');
+      showAlertBanner(msg);
+    }
+
+    function updateHUD() {
+      const kmh = state.speed * 3.6;
+      const spec = state.spec;
+
+      document.getElementById('hud-speed').textContent = Math.round(kmh);
+      const spBar = document.getElementById('hud-speed-bar');
+      spBar.style.width = `${Math.min(100, (kmh / spec.maxSpeedKmh) * 100)}%`;
+      spBar.className = kmh > state.speedLimit + 3 ? 'h-full bg-rose-500' : 'h-full bg-sky-400';
+
+      document.getElementById('hud-score').textContent = `Skor: ${Math.round(state.score)}`;
+      document.getElementById('hud-speed-limit').textContent = state.speedLimit;
+
+      const permil = (state.grade * 1000).toFixed(1);
+      const gEl = document.getElementById('hud-grade');
+      gEl.textContent = `${permil > 0 ? '+' : ''}${permil}‰`;
+      gEl.className = state.grade > 0.005 ? 'font-mono-tech text-amber-300' : (state.grade < -0.005 ? 'font-mono-tech text-sky-300' : 'font-mono-tech text-white');
+
+      const st = state.route.stations[state.nextStationIdx] || state.route.stations[state.route.stations.length - 1];
+      const srvSuffix = st.service === 'pass' ? ' [Lewat]' : (st.service === 'inactive' ? ' [Nonaktif]' : '');
+      document.getElementById('hud-next-station').textContent = `${st.name}${srvSuffix}`;
+      const rem = Math.max(0, Math.round(st.dist - state.dist));
+      document.getElementById('hud-station-dist').textContent = rem >= 1000 ? `${(rem / 1000).toFixed(2)} km` : `${rem} m`;
+
+      const loadPct = Math.round((state.cabinPassengers / spec.capacity) * 100);
+      const cBadge = document.getElementById('hud-crowd-badge');
+      if (loadPct < 35) { cBadge.textContent = `👥 Lengang (${loadPct}%)`; cBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold'; }
+      else if (loadPct < 65) { cBadge.textContent = `👥 Sedang (${loadPct}%)`; cBadge.className = 'px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold'; }
+      else if (loadPct < 88) { cBadge.textContent = `👥 Padat (${loadPct}%)`; cBadge.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold'; }
+      else { cBadge.textContent = `👥 Sesak (${loadPct}%)`; cBadge.className = 'px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 font-bold'; }
+
+      document.getElementById('sig-red').className = state.activeSignal === 'red' ? 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]' : 'w-2.5 h-2.5 rounded-full bg-rose-950';
+      document.getElementById('sig-yellow').className = state.activeSignal === 'yellow' ? 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'w-2.5 h-2.5 rounded-full bg-amber-950';
+      document.getElementById('sig-green').className = state.activeSignal === 'green' ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'w-2.5 h-2.5 rounded-full bg-emerald-950';
+
+      const sTxt = document.getElementById('hud-signal-text');
+      if (state.activeSignal === 'red') { sTxt.textContent = 'Merah (STOP)'; sTxt.className = 'text-[10px] font-bold text-rose-400'; }
+      else if (state.activeSignal === 'yellow') { sTxt.textContent = 'Kuning (40)'; sTxt.className = 'text-[10px] font-bold text-amber-300'; }
+      else { sTxt.textContent = 'Hijau (Aman)'; sTxt.className = 'text-[10px] font-bold text-emerald-400'; }
+
+      const pref = spec.type === 'krl' ? 'P' : 'N';
+      document.getElementById('hud-throttle-val').textContent = state.throttle === 0 ? 'Netral' : `${pref}${state.throttle}/${spec.maxNotch}`;
+      document.getElementById('hud-brake-val').textContent = state.emergency ? 'DARURAT' : (state.brake === 0 ? 'Lepas' : `B${state.brake}/${spec.maxBrake}`);
+
+      const bLbl = document.getElementById('hud-brake-bar-label');
+      const bVal = document.getElementById('hud-brake-bar-val');
+      const bFill = document.getElementById('hud-brake-bar-fill');
+      if (spec.airBrake) {
+        bLbl.textContent = 'Pipa Rem Udara';
+        bLbl.className = 'text-orange-300';
+        bVal.textContent = `${state.brakePipeBar.toFixed(1)} bar`;
+        bFill.style.width = `${(state.brakePipeBar / 5.0) * 100}%`;
+        bFill.className = 'h-full bg-orange-400';
+      } else {
+        const brkPct = state.emergency ? 100 : Math.round((state.brake / spec.maxBrake) * 100);
+        bLbl.textContent = 'Rem Dinamis/EP';
+        bLbl.className = 'text-sky-300';
+        bVal.textContent = `${brkPct}%`;
+        bFill.style.width = `${brkPct}%`;
+        bFill.className = state.emergency ? 'h-full bg-rose-500' : 'h-full bg-sky-400';
+      }
+
+      document.getElementById('hud-train-tag').textContent = `${spec.label} • ${state.doorsOpen ? 'Pintu TERBUKA' : 'Tertutup'}`;
+      document.getElementById('hud-door-btn-text').textContent = state.doorsOpen ? 'Tutup' : 'Pintu';
+
+      if (state.wheelSlip) showAlertBanner('⚠️ WHEEL SLIP! Rel licin — kurangi throttle/rem!');
+
+      if (state.debugOpen) {
+        document.getElementById('dbg-fps').textContent = `${currentFPS} FPS`;
+        document.getElementById('dbg-osm-ver').textContent = OSM_DATASET.version;
+        document.getElementById('dbg-osm-val').textContent = `${osmValidationReport.osmCount} OSM | ${osmValidationReport.approxCount} Approx (${osmValidationReport.boundaryCheck})`;
+        document.getElementById('dbg-osm-ovr').textContent = `${osmValidationReport.overridesApplied} Patch Manual`;
+
+        if (renderer && renderer.info && renderer.info.memory) {
+          document.getElementById('dbg-gpu-mem').textContent = `${renderer.info.memory.geometries} Geo | ${renderer.info.memory.textures} Tex`;
+        }
+
+        const lod0 = aiTrains.filter((a) => a.lod === 0).length;
+        const lod1 = aiTrains.length - lod0;
+        document.getElementById('dbg-ai-count').textContent = `${aiTrains.length} (LOD0: ${lod0} | LOD1: ${lod1})`;
+        document.getElementById('dbg-ai-safe').textContent = `${state.aiCollisions} Tabrakan | ${state.deadlockRecoveries} Recov`;
+
+        const waitingPax = platformPaxData.filter((p) => p.role === 'board' && p.active && !p.boarded).length;
+        document.getElementById('dbg-pax').textContent = `${waitingPax} / ${state.cabinPassengers}`;
+
+        const bar = document.getElementById('dbg-blocks-bar');
+        bar.innerHTML = signalBlocks.map((b) => {
+          const c = b.state === 'red' ? 'bg-rose-500' : (b.state === 'yellow' ? 'bg-amber-400' : 'bg-emerald-400');
+          return `<div class="flex-1 rounded-sm ${c}" title="Blok ${b.idx + 1}: ${b.state.toUpperCase()}"></div>`;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // KONTROL INTERAKTIF PEMAIN
+    // =========================================================================
+    function adjustThrottle(d) {
+      if (!state.running) return;
+      audio.init();
+      if (state.doorsOpen && d > 0) { showToast('🚪 Tutup pintu (O) sebelum berangkat!'); return; }
+      if (state.emergency && d > 0) state.emergency = false;
+      if (d > 0 && state.brake > 0) {
+        state.brake = 0;
+        if (state.spec.airBrake) audio.playAirHiss();
+      }
+      state.throttle = THREE.MathUtils.clamp(state.throttle + d, 0, state.spec.maxNotch);
+    }
+
+    function adjustBrake(d) {
+      if (!state.running) return;
+      audio.init();
+      if (state.emergency && d < 0) { state.emergency = false; state.brake = state.spec.maxBrake - 1; return; }
+      if (d > 0 && state.throttle > 0) state.throttle = 0;
+      const prev = state.brake;
+      state.brake = THREE.MathUtils.clamp(state.brake + d, 0, state.spec.maxBrake);
+      if (state.brake !== prev && state.spec.airBrake) audio.playAirHiss();
+      if (d > 0 && state.brake >= 5 && state.speed * 3.6 > 45) state.smoothScore = Math.max(50, state.smoothScore - 2);
+    }
+
+    function triggerEmergencyBrake() {
+      if (!state.running) return;
+      audio.init();
+      state.emergency = !state.emergency;
+      if (state.emergency) {
+        state.throttle = 0;
+        state.brake = state.spec.maxBrake;
+        state.smoothScore = Math.max(40, state.smoothScore - 8);
+        audio.playAirHiss();
+        showAlertBanner('🛑 REM DARURAT DIAKTIFKAN!');
+      } else {
+        state.brake = 0;
+        showToast('Rem darurat dilepas.');
+      }
+    }
+
+    function toggleDoors() {
+      if (!state.running) return;
+      audio.init();
+      if (state.speed * 3.6 > 1.2) { showToast('⚠️ Hentikan kereta dulu sebelum membuka pintu!'); return; }
+      state.doorsOpen = !state.doorsOpen;
+      if (state.doorsOpen) state.throttle = 0;
+      audio.playBell('door');
+      showToast(state.doorsOpen ? '🚪 Pintu Kiri Dibuka' : '🚪 Pintu Ditutup — Siap Berangkat');
+    }
+
+    function startHorn() { if (!state.running) return; audio.init(); audio.setHorn(true); }
+    function stopHorn() { audio.setHorn(false); }
+
+    function cycleCamera() {
+      state.cameraMode = (state.cameraMode + 1) % 3;
+      state.camYaw = 0; state.camPitch = 0;
+      const names = ['Kabin', 'Belakang', 'Railfan'];
+      document.getElementById('hud-cam-label').textContent = names[state.cameraMode];
+      showToast(`🎥 Kamera: ${names[state.cameraMode]}`);
+    }
+
+    function setWeather(w) {
+      state.weather = w;
+      ['clear', 'rain'].forEach((k) => {
+        const btn = document.getElementById(`wea-${k}`);
+        if (btn) btn.className = k === w
+          ? 'px-2.5 py-1 rounded-lg font-bold bg-sky-500 text-slate-950 cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg font-bold text-slate-300 hover:bg-slate-800 cursor-pointer';
+      });
+      applyEnvironmentLighting();
+    }
+
+    function toggleWeather() {
+      setWeather(state.weather === 'clear' ? 'rain' : 'clear');
+      if (state.running) showToast(state.weather === 'rain' ? '🌧️ Hujan Deras — Hati-hati wheel slip!' : '☀️ Cuaca Cerah');
+    }
+
+    function setDemandProfile(key) {
+      state.demandKey = key;
+      ['pagi', 'siang', 'sore'].forEach((k) => {
+        const btn = document.getElementById(`prof-${k}`);
+        if (btn) btn.className = k === key
+          ? 'px-2 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 cursor-pointer'
+          : 'px-2 py-1 rounded-lg font-bold text-slate-300 hover:bg-slate-800 cursor-pointer';
+      });
+      applyEnvironmentLighting();
+      if (state.running) refreshPlatformDemandForProfile();
+    }
+
+    function cycleDemandProfile() {
+      const keys = ['pagi', 'siang', 'sore'];
+      const next = keys[(keys.indexOf(state.demandKey) + 1) % keys.length];
+      setDemandProfile(next);
+      showToast(`🕒 Profil Jam: ${DEMAND_PROFILES[next].name} (${DEMAND_PROFILES[next].label})`);
+    }
+
+    function toggleDebugOverlay() {
+      state.debugOpen = !state.debugOpen;
+      document.getElementById('debug-overlay').classList.toggle('hidden', !state.debugOpen);
+    }
+
+    function toggleMute() {
+      state.muted = !state.muted;
+      audio.setMuted(state.muted);
+      document.getElementById('hud-mute-icon').textContent = state.muted ? '🔇' : '🔊';
+    }
+
+    function switchServiceAtRangkas() {
+      if (state.routeKey === 'hijau') startGame('merak', { reverse: false });
+      else startGame('hijau', { reverse: true });
+    }
+
+    function restartRoute() {
+      if (state.routeKey) startGame(state.routeKey, { reverse: state.routeReversed, rollingStock: state.activeRollingStock });
+    }
+
+    function openMenu() {
+      state.running = false;
+      audio.setHorn(false);
+      document.getElementById('finish-modal').classList.add('hidden');
+      document.getElementById('game-hud').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // START GAME & BINDING INPUT
+    // =========================================================================
+    function startGame(routeKey, options = {}) {
+      audio.init();
+      const baseRoute = OSM_DATASET.routes[routeKey];
+      state.routeReversed = !!options.reverse;
+      const route = prepareActiveRoute(baseRoute, state.routeReversed);
+
+      // Pilih rangkaian aktif (mendukung pilihan Tipe A / Tipe B pada rute Bandara)
+      const chosenStock = options.rollingStock || (routeKey === 'bandara' ? state.selectedAirportStock : route.rollingStock);
+      const spec = TRAIN_SPECS[chosenStock];
+      activeCollisionPairs.clear();
+
+      state.routeKey = routeKey;
+      state.activeRollingStock = chosenStock;
+      state.route = route;
+      state.spec = spec;
+      state.dist = route.stations[0].dist;
+      state.speed = 0;
+      state.throttle = 0;
+      state.dieselRpm = 0;
+      state.brake = 0;
+      state.emergency = false;
+      state.brakePipeBar = 5.0;
+      state.targetPipeBar = 5.0;
+      state.doorsOpen = false;
+      state.doorAnim = 0;
+      state.nextStationIdx = 1;
+      state.stationServiced = { 0: true };
+      state.stationAnnounced = { 0: true };
+      state.dwellProgress = 0;
+      state.stationBoardingCount = 0;
+      state.cabinPassengers = Math.round(spec.capacity * 0.36 * DEMAND_PROFILES[state.demandKey].mult);
+      state.cabinPassengers = Math.min(spec.capacity, state.cabinPassengers);
+      state.score = 1000;
+      state.scheduleScore = 100;
+      state.smoothScore = 100;
+      state.stopOffsets = [];
+      state.violations = 0;
+      state.elapsedTime = 0;
+      state.nextStationETA = 95;
+      state.speedLimit = route.baseSpeedLimit;
+      state.activeSignal = 'green';
+      state.spadTriggered = {};
+      state.deadlockRecoveries = 0;
+      state.aiCollisions = 0;
+      state.finished = false;
+      state.lastRailClickDist = state.dist;
+      state.cameraMode = 0;
+      state.camYaw = 0;
+      state.camPitch = 0;
+
+      buildWorld(route);
+      buildPlayerTrain(route, chosenStock);
+      initAITraffic(route);
+      audio.configureForSpec(spec.type);
+      applyEnvironmentLighting();
+
+      const badge = document.getElementById('hud-route-badge');
+      badge.textContent = state.routeReversed ? `${route.shortBadge} (BALIK)` : route.shortBadge;
+      badge.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md ${route.badgeClass}`;
+      document.getElementById('hud-cam-label').textContent = 'Kabin';
+
+      document.getElementById('main-menu').classList.add('hidden');
+      document.getElementById('finish-modal').classList.add('hidden');
+      document.getElementById('game-hud').classList.remove('hidden');
+
+      state.running = true;
+      updateHUD();
+      showToast(`🚆 Dinas ${route.name} dimulai dari St. ${route.stations[0].name}!`);
+    }
+
+    function bindInputs() {
+      window.addEventListener('keydown', (e) => {
+        if (!state.running) return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') { e.preventDefault(); adjustThrottle(1); }
+        else if (k === 's' || k === 'arrowdown') { e.preventDefault(); adjustThrottle(-1); }
+        else if (k === 'd' || k === 'arrowright') { e.preventDefault(); adjustBrake(1); }
+        else if (k === 'a' || k === 'arrowleft') { e.preventDefault(); adjustBrake(-1); }
+        else if (k === ' ') { e.preventDefault(); triggerEmergencyBrake(); }
+        else if (k === 'o') { toggleDoors(); }
+        else if (k === 'c') { cycleCamera(); }
+        else if (k === 'm') { toggleDebugOverlay(); }
+        else if (k === 'r') { restartRoute(); }
+        else if (k === 'h' && !e.repeat) { startHorn(); }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key.toLowerCase() === 'h') stopHorn();
+      });
+
+      const cont = document.getElementById('canvas-container');
+      cont.addEventListener('mousedown', (e) => { isDraggingCam = true; lastPointerX = e.clientX; lastPointerY = e.clientY; });
+      window.addEventListener('mouseup', () => { isDraggingCam = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingCam || !state.running) return;
+        const dx = e.clientX - lastPointerX, dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX; lastPointerY = e.clientY;
+        state.camYaw = THREE.MathUtils.clamp(state.camYaw - dx * 0.006, -1.25, 1.25);
+        state.camPitch = THREE.MathUtils.clamp(state.camPitch + dy * 0.004, -0.5, 0.7);
+      });
+
+      cont.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) { isDraggingCam = true; lastPointerX = e.touches[0].clientX; lastPointerY = e.touches[0].clientY; }
+      }, { passive: true });
+      cont.addEventListener('touchend', () => { isDraggingCam = false; });
+      cont.addEventListener('touchmove', (e) => {
+        if (!isDraggingCam || !state.running || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - lastPointerX, dy = e.touches[0].clientY - lastPointerY;
+        lastPointerX = e.touches[0].clientX; lastPointerY = e.touches[0].clientY;
+        state.camYaw = THREE.MathUtils.clamp(state.camYaw - dx * 0.007, -1.25, 1.25);
+        state.camPitch = THREE.MathUtils.clamp(state.camPitch + dy * 0.005, -0.5, 0.7);
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function initEngine() {
+      applyAndValidateOSMData();
+      renderKRLMenuCards();
+      setAirportStock('bandara_a');
+
+      const cont = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.35, 980);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      cont.appendChild(renderer.domElement);
+
+      hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x365314, 0.72);
+      scene.add(hemiLight);
+      sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+      sunLight.position.set(100, 120, 60);
+      scene.add(sunLight);
+
+      clock = new THREE.Clock();
+      buildRainSystem();
+      bindInputs();
+      applyEnvironmentLighting();
+
+      // Pratinjau 3D latar belakang menu: Rute Bandara Tipe A di St. Bandara Soekarno-Hatta
+      state.route = OSM_DATASET.routes.bandara;
+      state.spec = TRAIN_SPECS.bandara_a;
+      buildWorld(state.route);
+      buildPlayerTrain(state.route, 'bandara_a');
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      fpsFrames++;
+      fpsTimer += dt;
+      if (fpsTimer >= 0.5) {
+        currentFPS = Math.round(fpsFrames / fpsTimer);
+        fpsFrames = 0;
+        fpsTimer = 0;
+      }
+
+      if (state.running) {
+        updateSimulation(dt);
+      } else if (trainCars.length > 0 && !state.finished) {
+        const t = performance.now() * 0.00022;
+        const p = trainCars[0].position;
+        camera.position.set(p.x + Math.sin(t) * 28, p.y + 10.5, p.z + Math.cos(t) * 28);
+        camera.lookAt(p.x, p.y + 2.5, p.z - 14);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      try {
+        initEngine();
+        animate();
+      } catch (err) {
+        console.error('Gagal menginisialisasi Commuter Simulator 3D v2.2:', err);
+      }
+    };
+  </script>
+</body>
+</html>
