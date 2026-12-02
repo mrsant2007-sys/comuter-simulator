@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Commuter Simulator 3D — Update v2.2 (Tahap 3 + Tahap 4: Semua Jalur &amp; Bandara)</title>
+  <title>Commuter Simulator 3D — Update v2.2 (Tahap 3 + Tahap 4: Semua Jalur KRL &amp; KA Bandara)</title>
   <!-- Tailwind CSS untuk UI modern responsif (Desktop & HP) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 dari CDN -->
@@ -46,7 +46,7 @@
   <!-- Kanvas 3D Three.js -->
   <div id="canvas-container"></div>
 
-  <!-- ==================== MENU UTAMA & PILIHAN RUTE (TAHAP 3 + 4) ==================== -->
+  <!-- ==================== MENU UTAMA & PILIHAN RUTE (9 JALUR) ==================== -->
   <div id="main-menu" class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
     <div class="w-full max-w-5xl glass rounded-3xl p-4 sm:p-6 border border-slate-700/70 my-auto max-h-[95vh] overflow-y-auto scroll-thin">
       <!-- Header -->
@@ -54,22 +54,22 @@
         <div>
           <div class="flex flex-wrap items-center gap-1.5 mb-1">
             <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-              Update v2.2 • Tahap 3 + Tahap 4 (9 Jalur)
+              Update v2.2 • Tahap 3 + Tahap 4 (9 Jalur Lengkap)
             </span>
             <span id="menu-osm-badge" class="px-2.5 py-0.5 text-[10px] font-mono-tech font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-              Memvalidasi data stasiun...
+              Data osm-2026.12.02 • Memuat status koordinat...
             </span>
           </div>
           <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
             Commuter Simulator 3D <span class="text-sky-400 text-base sm:text-xl font-bold">Jabodetabek, Bandara &amp; Merak</span>
           </h1>
           <p class="text-xs text-slate-300 mt-0.5">
-            Semua stasiun dari peta lampiran + Rute Bandara Soekarno-Hatta (Tipe A &amp; Tipe B) + status berhenti/lewat/nonaktif tanpa penalti keliru.
+            Seluruh stasiun sesuai peta KRL (7 jalur KRL + stasiun lewat/nonaktif bebas penalti), Ekspres Bandara Soekarno-Hatta (Tipe A &amp; Tipe B + atap baja lengkung), &amp; Lokal Merak CC 201.
           </p>
         </div>
 
         <!-- Pengaturan Awal: Jam Sibuk & Cuaca -->
-        <div class="flex flex-wrap gap-1.5 sm:flex-col sm:items-end">
+        <div class="flex flex-wrap gap-1.5 sm:flex-col sm:items-end shrink-0">
           <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 text-[11px]">
             <button onclick="setDemandProfile('pagi')" id="prof-pagi" class="px-2 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 cursor-pointer">🌅 Pagi 07:30</button>
             <button onclick="setDemandProfile('siang')" id="prof-siang" class="px-2 py-1 rounded-lg font-bold text-slate-300 hover:bg-slate-800 cursor-pointer">☀️ Siang 13:00</button>
@@ -82,61 +82,26 @@
         </div>
       </div>
 
-      <!-- SEKSI 1: 7 JALUR KRL COMMUTER LINE (BERLISTRIK LAA — DIREKTORI DINAMIS DARI OSM_DATASET) -->
-      <div class="mt-4">
+      <!-- SEKSI 1: 7 JALUR KRL COMMUTER LINE (DIREKALKULASI DARI OSM_DATASET) -->
+      <div class="mt-3.5">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-300">
-            ⚡ Layanan KRL Commuter Line (7 Jalur • EMU 4 Kereta • Rel Ganda • Listrik LAA)
+            ⚡ 7 Jalur KRL Commuter Line (EMU Seri 205 • 4 Kereta • Listrik Aliran Atas)
           </h2>
-          <span class="text-[10px] text-slate-400 hidden sm:inline">Semua stasiun peta lampiran • Pass/Nonaktif bebas penalti</span>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">Stasiun Pass/Inactive otomatis bebas penalti</span>
         </div>
         <div id="menu-krl-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
 
-      <!-- SEKSI 2: KERETA BANDARA SOEKARNO-HATTA (TAHAP 4) -->
+      <!-- SEKSI 2: KA EKSPRES BANDARA SOEKARNO-HATTA (TAHAP 4: PILIHAN TIPE A / TIPE B) -->
       <div class="mt-4">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-indigo-300">
-            ✈️ Layanan Kereta Bandara Soekarno-Hatta (Listrik LAA • 5 Stasiun • Pilihan Rangkaian)
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-cyan-300">
+            ✈️ Layanan Kereta Ekspres Bandara Soekarno-Hatta (Listrik LAA • 5 Stasiun Ekspres)
           </h2>
-          <span class="text-[10px] text-indigo-200/80 hidden sm:inline">Atap Rangka Baja Melengkung di St. Soekarno-Hatta</span>
+          <span class="text-[10px] text-cyan-200/80 hidden sm:inline">Pilih Rangkaian Tipe A atau Tipe B</span>
         </div>
-
-        <div class="rounded-2xl p-4 bg-gradient-to-r from-indigo-950/85 via-slate-900/90 to-sky-950/80 border border-indigo-400/50 flex flex-col gap-3">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-md bg-indigo-500 text-white text-[10px] font-extrabold">BANDARA • LAA • 5 STASIUN</span>
-                <span class="text-[10px] text-indigo-200 font-semibold">4 Kereta [estimasi] • Livery Generik</span>
-              </div>
-              <div class="text-base font-bold text-white mt-1">Manggarai &rarr; BNI City (Sudirman Baru) &rarr; Duri &rarr; Batu Ceper &rarr; Bandara Soekarno-Hatta</div>
-              <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-                Layanan ekspres bandara berlistrik LAA dengan 2 pilihan rangkaian baru (Tipe A &amp; Tipe B) dan kanopi rangka baja melengkung di terminus Soekarno-Hatta.
-              </p>
-            </div>
-            <button onclick="startGame('bandara', { rollingStock: state.selectedAirportStock })" class="btn-3d shrink-0 py-3 px-5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white font-extrabold text-xs sm:text-sm cursor-pointer">
-              ✈️ Kemudikan Kereta Bandara
-            </button>
-          </div>
-
-          <!-- Pilihan Rangkaian Bandara (Tipe A vs Tipe B) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-indigo-500/30">
-            <button onclick="setAirportStock('bandara_a')" id="stock-bandara_a" class="text-left p-2.5 rounded-xl border-2 border-orange-400 bg-slate-900/90 cursor-pointer transition">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-white">Tipe A — Bandara Express A (4 Kereta)</span>
-                <span class="px-1.5 py-0.5 rounded bg-red-500/25 text-red-300 text-[9px] font-bold">AKTIF</span>
-              </div>
-              <p class="text-[10px] text-slate-300 mt-0.5">Bodi putih, strip oranye samping, skirt depan merah, kopel terlihat. [estimasi]</p>
-            </button>
-            <button onclick="setAirportStock('bandara_b')" id="stock-bandara_b" class="text-left p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 hover:bg-slate-900/90 cursor-pointer transition">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-white">Tipe B — Bandara Express B (4 Kereta)</span>
-                <span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold">PILIH</span>
-              </div>
-              <p class="text-[10px] text-slate-300 mt-0.5">Putih dengan sisi depan abu-biru, strip oranye di tepi samping, skirt abu gelap. [estimasi]</p>
-            </button>
-          </div>
-        </div>
+        <div id="menu-bandara-box"></div>
       </div>
 
       <!-- SEKSI 3: KERETA LOKAL MERAK (DIESEL NON-LAA — TERPISAH SECARA KETAT) -->
@@ -145,24 +110,9 @@
           <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-orange-300">
             🛢️ Layanan Kereta Lokal Non-Listrik (Khusus Lintas Rangkasbitung – Merak)
           </h2>
-          <span class="text-[10px] text-orange-200/80 hidden sm:inline">CC 201 TIDAK masuk Tanah Abang</span>
+          <span class="text-[10px] text-orange-200/80 hidden sm:inline">CC 201 TIDAK masuk koridor LAA Jakarta</span>
         </div>
-
-        <div class="rounded-2xl p-4 bg-gradient-to-r from-orange-950/85 via-slate-900/90 to-sky-950/75 border border-orange-500/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-md bg-orange-500 text-slate-950 text-[10px] font-extrabold">LOKAL MERAK • DIESEL CC 201 + 4 K3</span>
-              <span class="text-[10px] text-orange-300 font-semibold">11 Stasiun • Rel Tunggal + Siding • Tanpa LAA</span>
-            </div>
-            <div class="text-base font-bold text-white mt-1">Rangkasbitung &rarr; Serang &rarr; Cilegon &rarr; Merak</div>
-            <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-              Rangkasbitung • Catang • Jambubaru • Cikeusal • Walantaka • Serang • Karangantu • Tonjongbaru • Cilegon • Krenceng • Merak. Throttle 0–8 bertingkat, pipa rem udara 5.0 bar.
-            </p>
-          </div>
-          <button onclick="startGame('merak')" class="btn-3d shrink-0 py-3 px-5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
-            🚂 Kemudikan CC 201 + K3
-          </button>
-        </div>
+        <div id="menu-merak-box"></div>
       </div>
 
       <!-- Kontrol & Atribusi Wajib OSM -->
@@ -197,7 +147,7 @@
         </div>
         <div class="mt-1 flex items-baseline justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-[10px] text-slate-400 uppercase">Stasiun Berikutnya</div>
+            <div id="hud-next-station-label" class="text-[10px] text-slate-400 uppercase">Stasiun Berikutnya</div>
             <div id="hud-next-station" class="text-sm sm:text-base font-extrabold text-white truncate">Palmerah</div>
           </div>
           <div class="text-right shrink-0">
@@ -261,9 +211,9 @@
         <span id="dbg-fps" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">60 FPS</span>
       </div>
       <div class="space-y-1 text-[10px]">
-        <div class="flex justify-between"><span class="text-slate-400">Dataset Ver:</span><span id="dbg-osm-ver" class="text-white">osm-2026.12.02</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Sumber Data:</span><span id="dbg-osm-val" class="text-amber-300">0 OSM | 132 Approx</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Overrides Aktif:</span><span id="dbg-osm-ovr" class="text-sky-300">5 Patch Manual</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">OSM Version:</span><span id="dbg-osm-ver" class="text-white">osm-2026.12.02</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Sumber Koordinat:</span><span id="dbg-osm-val" class="text-amber-300">0 OSM | 132 Approx</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Overrides &amp; Batas:</span><span id="dbg-osm-ovr" class="text-sky-300">7 Patch • PASS</span></div>
         <div class="flex justify-between"><span class="text-slate-400">GPU Memory:</span><span id="dbg-gpu-mem" class="text-teal-300">0 Geo | 0 Tex</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Kereta AI Aktif:</span><span id="dbg-ai-count" class="text-amber-300">24 (LOD0: 2 | LOD1: 22)</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Tabrakan / Deadlock:</span><span id="dbg-ai-safe" class="text-emerald-300">0 Tabrakan | 0 Recov</span></div>
@@ -272,7 +222,7 @@
       <!-- Mini Peta Blok Sinyal -->
       <div class="mt-2 pt-1.5 border-t border-slate-700/70">
         <div class="text-[9px] text-slate-400 mb-1 uppercase">Status Blok Sinyal Jalur Aktif:</div>
-        <div id="dbg-blocks-bar" class="flex gap-1 h-2.5 w-full"></div>
+        <div id="dbg-blocks-bar" class="flex gap-0.5 h-2.5 w-full"></div>
       </div>
       <div class="mt-1.5 text-[9px] text-slate-400 text-right">&copy; OpenStreetMap contributors (ODbL)</div>
     </div>
@@ -335,7 +285,7 @@
         </div>
 
         <!-- Tengah: Speedometer, Pipa Rem / Dinamis & Info Kereta -->
-        <div class="glass rounded-2xl px-3 sm:px-5 py-2 flex flex-col items-center pointer-events-auto min-w-[130px] sm:min-w-[195px]">
+        <div class="glass rounded-2xl px-3 sm:px-5 py-2 flex flex-col items-center pointer-events-auto min-w-[130px] sm:min-w-[205px]">
           <div class="flex items-baseline gap-1">
             <span id="hud-speed" class="text-3xl sm:text-4xl font-mono-tech font-extrabold text-white leading-none">0</span>
             <span class="text-[10px] font-semibold text-slate-400">km/j</span>
@@ -343,7 +293,7 @@
           <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
             <div id="hud-speed-bar" class="h-full bg-sky-400" style="width: 0%;"></div>
           </div>
-          <!-- Bar Pipa Rem (CC 201) atau Gaya Rem Dinamis (KRL) -->
+          <!-- Bar Pipa Rem (CC 201) atau Gaya Rem Dinamis (KRL/Bandara) -->
           <div class="w-full mt-1.5">
             <div class="flex justify-between text-[9px] font-mono-tech">
               <span id="hud-brake-bar-label" class="text-sky-300">Rem Dinamis</span>
@@ -353,7 +303,7 @@
               <div id="hud-brake-bar-fill" class="h-full bg-sky-400" style="width: 0%;"></div>
             </div>
           </div>
-          <div id="hud-train-tag" class="mt-1 text-[9px] sm:text-[10px] text-slate-300 font-semibold truncate max-w-[175px]">
+          <div id="hud-train-tag" class="mt-1 text-[9px] sm:text-[10px] text-slate-300 font-semibold truncate max-w-[195px]">
             EMU 205 • Pintu Tertutup
           </div>
         </div>
@@ -419,225 +369,47 @@
     </div>
   </div>
 
-  <!-- ==================== LOGIKA UTAMA SIMULATOR 3D (TAHAP 3 + 4) ==================== -->
+  <!-- ==================== LOGIKA UTAMA SIMULATOR 3D ==================== -->
   <script>
-    // =========================================================================
-    // HELPER PEMBANGUN DAFTAR STASIUN & PJL (TAHAP 3A)
-    // =========================================================================
-    function buildStationsList(prefix, items, spacing = 860) {
-      return items.map((item, idx) => ({
-        id: `st_${prefix}_${idx}`,
-        name: item.name,
-        dist: 80 + idx * spacing,
-        src: item.src || 'approx',
-        service: item.service || 'stop',
-        importance: item.importance || (item.hub ? 1.7 : 1.1),
-        elevated: !!item.elevated,
-        landmark: item.landmark || null,
-        hub: item.hub || null,
-        hasNamboBranch: !!item.hasNamboBranch,
-        siding: !!item.siding,
-        isStart: idx === 0,
-        isTerminal: idx === items.length - 1
-      }));
-    }
-
-    function buildAutoCrossings(stations, skipElevated = true) {
-      const list = [];
-      for (let i = 0; i < stations.length - 1; i++) {
-        if (skipElevated && (stations[i].elevated || stations[i + 1].elevated)) continue;
-        const mid = Math.round((stations[i].dist + stations[i + 1].dist) * 0.5);
-        if (i % 2 === 0) list.push(mid);
-      }
-      return list;
-    }
+    /**
+     * =========================================================================
+     * COMMUTER SIMULATOR 3D — UPDATE v2.2 (TAHAP 3 + TAHAP 4, LEWATI TAHAP 2)
+     * - Tahap 1 aktif (B5-B9)
+     * - Tahap 3: 8 jalur peta KRL/Merak lengkap semua stasiun, src:'approx' jujur,
+     *   service: 'stop'|'pass'|'inactive' bebas penalti lewat, hub lengkap, menu penuh
+     * - Tahap 4: Rute Ekspres Bandara (5 stasiun LAA), Rangkaian Tipe A & Tipe B,
+     *   pemilih rangkaian di menu, fix B11 (validator & pool AI), atap rangka baja
+     *   melengkung di Stasiun Bandara Soekarno-Hatta
+     * =========================================================================
+     */
 
     // =========================================================================
-    // PILAR 1: OSM_DATASET LENGKAP — SEMUA 9 JALUR (TAHAP 3 + TAHAP 4)
+    // PILAR 1 (TAHAP 3A + 4): ARSITEKTUR DATA OSM, HUB LENGKAP & 9 JALUR
     // =========================================================================
-    const _hijauSt = buildStationsList('hj', [
-      { name: 'Tanah Abang', hub: 'TANAH_ABANG', landmark: 'tanah_abang', importance: 1.9 },
-      { name: 'Palmerah', importance: 1.3 },
-      { name: 'Kebayoran', importance: 1.4 },
-      { name: 'Pondok Ranji', importance: 1.2 },
-      { name: 'Jurang Mangu', importance: 1.3 },
-      { name: 'Sudimara', importance: 1.3 },
-      { name: 'Rawa Buntu', importance: 1.4 },
-      { name: 'Serpong', importance: 1.5 },
-      { name: 'Cisauk', importance: 1.2 },
-      { name: 'Cicayur', importance: 1.0 },
-      { name: 'Parung Panjang', importance: 1.5 },
-      { name: 'Cilejit', importance: 1.0 },
-      { name: 'Daru', importance: 0.9 },
-      { name: 'Tenjo', importance: 0.9 },
-      { name: 'Tigaraksa', importance: 1.1 },
-      { name: 'Cikoya', importance: 0.9 },
-      { name: 'Maja', importance: 1.1 },
-      { name: 'Citeras', importance: 0.9 },
-      { name: 'Rangkasbitung', hub: 'RANGKASBITUNG', landmark: 'rangkasbitung', importance: 1.7 }
-    ], 820);
-
-    const _merahSt = buildStationsList('mr', [
-      { name: 'Jakarta Kota', hub: 'JAKARTA_KOTA', landmark: 'jakarta_kota', importance: 1.9 },
-      { name: 'Jayakarta', elevated: true, importance: 1.1 },
-      { name: 'Mangga Besar', elevated: true, importance: 1.2 },
-      { name: 'Sawah Besar', elevated: true, importance: 1.2 },
-      { name: 'Juanda', elevated: true, importance: 1.4 },
-      { name: 'Gambir', elevated: true, service: 'pass', importance: 0.8 },
-      { name: 'Gondangdia', elevated: true, importance: 1.3 },
-      { name: 'Cikini', elevated: true, importance: 1.3 },
-      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.2 },
-      { name: 'Tebet', importance: 1.5 },
-      { name: 'Cawang', importance: 1.5 },
-      { name: 'Duren Kalibata', importance: 1.3 },
-      { name: 'Pasar Minggu Baru', importance: 1.2 },
-      { name: 'Pasar Minggu', importance: 1.5 },
-      { name: 'Tanjung Barat', importance: 1.4 },
-      { name: 'Lenteng Agung', importance: 1.3 },
-      { name: 'Univ. Pancasila', importance: 1.3 },
-      { name: 'Univ. Indonesia', importance: 1.5 },
-      { name: 'Pondok Cina', importance: 1.4 },
-      { name: 'Depok Baru', importance: 1.5 },
-      { name: 'Depok', importance: 1.6 },
-      { name: 'Citayam', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.6 },
-      { name: 'Bojong Gede', importance: 1.5 },
-      { name: 'Cilebut', importance: 1.4 },
-      { name: 'Bogor', importance: 1.9 }
-    ], 780);
-
-    const _biruSt = buildStationsList('br', [
-      { name: 'Jakarta Kota', hub: 'JAKARTA_KOTA', landmark: 'jakarta_kota', importance: 1.9 },
-      { name: 'Jayakarta', elevated: true, importance: 1.1 },
-      { name: 'Mangga Besar', elevated: true, importance: 1.2 },
-      { name: 'Sawah Besar', elevated: true, importance: 1.2 },
-      { name: 'Juanda', elevated: true, importance: 1.4 },
-      { name: 'Gambir', elevated: true, service: 'pass', importance: 0.8 },
-      { name: 'Gondangdia', elevated: true, importance: 1.3 },
-      { name: 'Cikini', elevated: true, importance: 1.3 },
-      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.2 },
-      { name: 'Jatinegara', hub: 'JATINEGARA', importance: 1.8 },
-      { name: 'Cipinang', service: 'pass', importance: 0.6 },
-      { name: 'Klender', importance: 1.3 },
-      { name: 'Buaran', importance: 1.3 },
-      { name: 'Klender Baru', importance: 1.3 },
-      { name: 'Cakung', importance: 1.4 },
-      { name: 'Kranji', importance: 1.4 },
-      { name: 'Bekasi', importance: 1.8 },
-      { name: 'Bekasi Timur', importance: 1.4 },
-      { name: 'Tambun', importance: 1.4 },
-      { name: 'Cibitung', importance: 1.2 },
-      { name: 'Cikarang', importance: 1.6 }
-    ], 800);
-
-    const _kuningSt = buildStationsList('kn', [
-      { name: 'Bogor', importance: 1.9 },
-      { name: 'Cilebut', importance: 1.4 },
-      { name: 'Bojong Gede', importance: 1.5 },
-      { name: 'Citayam', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.6 },
-      { name: 'Depok', importance: 1.6 },
-      { name: 'Depok Baru', importance: 1.5 },
-      { name: 'Pondok Cina', importance: 1.4 },
-      { name: 'Univ. Indonesia', importance: 1.5 },
-      { name: 'Univ. Pancasila', importance: 1.3 },
-      { name: 'Lenteng Agung', importance: 1.3 },
-      { name: 'Tanjung Barat', importance: 1.4 },
-      { name: 'Pasar Minggu', importance: 1.5 },
-      { name: 'Pasar Minggu Baru', importance: 1.2 },
-      { name: 'Duren Kalibata', importance: 1.3 },
-      { name: 'Cawang', importance: 1.5 },
-      { name: 'Tebet', importance: 1.5 },
-      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.2 },
-      { name: 'Mampang', service: 'pass', importance: 0.6 },
-      { name: 'Sudirman', importance: 1.8 },
-      { name: 'Karet', importance: 1.3 },
-      { name: 'Tanah Abang', hub: 'TANAH_ABANG', landmark: 'tanah_abang', importance: 1.9 },
-      { name: 'Duri', hub: 'DURI', importance: 1.7 },
-      { name: 'Angke', importance: 1.3 },
-      { name: 'Kampung Bandan', hub: 'KAMPUNG_BANDAN', importance: 1.5 },
-      { name: 'Rajawali', service: 'inactive', importance: 0.5 },
-      { name: 'Kemayoran', importance: 1.2 },
-      { name: 'Pasar Senen', importance: 1.6 },
-      { name: 'Gang Sentiong', importance: 1.1 },
-      { name: 'Kramat', importance: 1.1 },
-      { name: 'Pondok Jati', importance: 1.1 },
-      { name: 'Jatinegara', hub: 'JATINEGARA', importance: 1.8 }
-    ], 760);
-
-    const _cokelatSt = buildStationsList('ck', [
-      { name: 'Duri', hub: 'DURI', importance: 1.7 },
-      { name: 'Grogol', importance: 1.2 },
-      { name: 'Pesing', importance: 1.2 },
-      { name: 'Taman Kota', importance: 1.1 },
-      { name: 'Bojong Indah', importance: 1.1 },
-      { name: 'Rawa Buaya', importance: 1.3 },
-      { name: 'Kali Deres', importance: 1.3 },
-      { name: 'Poris', importance: 1.2 },
-      { name: 'Batu Ceper', hub: 'BATU_CEPER', importance: 1.5 },
-      { name: 'Tanah Tinggi', importance: 1.2 },
-      { name: 'Tangerang', importance: 1.7 }
-    ], 880);
-
-    const _pinkSt = buildStationsList('pk', [
-      { name: 'Jakarta Kota', hub: 'JAKARTA_KOTA', landmark: 'jakarta_kota', importance: 1.8 },
-      { name: 'Kampung Bandan', hub: 'KAMPUNG_BANDAN', importance: 1.4 },
-      { name: 'Ancol', importance: 1.2 },
-      { name: 'Tanjung Priok', importance: 1.6 }
-    ], 1120);
-
-    const _namboSt = buildStationsList('nb', [
-      { name: 'Citayam', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.6 },
-      { name: 'Pondok Rajeg', service: 'pass', importance: 0.7 },
-      { name: 'Cibinong', importance: 1.4 },
-      { name: 'Gunung Putri', service: 'pass', importance: 0.7 },
-      { name: 'Nambo', importance: 1.3 }
-    ], 1080);
-
-    const _bandaraSt = buildStationsList('bd', [
-      { name: 'Manggarai', hub: 'MANGGARAI', landmark: 'manggarai', elevated: true, importance: 2.0 },
-      { name: 'BNI City (Sudirman Baru)', importance: 1.7 },
-      { name: 'Duri', hub: 'DURI', importance: 1.6 },
-      { name: 'Batu Ceper', hub: 'BATU_CEPER', importance: 1.4 },
-      { name: 'Bandara Soekarno-Hatta', landmark: 'soekarno_hatta', importance: 1.9 }
-    ], 1380);
-
-    const _merakSt = buildStationsList('mk', [
-      { name: 'Rangkasbitung', hub: 'RANGKASBITUNG', landmark: 'rangkasbitung', siding: true, importance: 1.7 },
-      { name: 'Catang', siding: true, importance: 0.8 },
-      { name: 'Jambubaru', siding: false, importance: 0.7 },
-      { name: 'Cikeusal', siding: true, importance: 0.9 },
-      { name: 'Walantaka', siding: false, importance: 0.8 },
-      { name: 'Serang', siding: true, importance: 1.5 },
-      { name: 'Karangantu', siding: false, importance: 0.8 },
-      { name: 'Tonjongbaru', siding: false, importance: 0.7 },
-      { name: 'Cilegon', siding: true, importance: 1.4 },
-      { name: 'Krenceng', siding: false, importance: 0.9 },
-      { name: 'Merak', landmark: 'merak', siding: true, importance: 1.6 }
-    ], 1080);
-
     const OSM_DATASET = {
       snapshotDate: '2026-12-02',
-      version: 'map-v2.2-approx',
+      version: 'osm-2026.12.02',
       attribution: '© OpenStreetMap contributors (ODbL)',
       hubs: {
-        JAKARTA_KOTA:   { id: 'node/hub_jakk', name: 'Jakarta Kota',   lines: ['merah', 'biru', 'pink'], demandWeight: 1.9 },
+        JAKARTA_KOTA:   { id: 'node/hub_jakk', name: 'Jakarta Kota', lines: ['merah', 'biru', 'pink'], demandWeight: 1.9 },
+        TANAH_ABANG:    { id: 'node/hub_thb',  name: 'Tanah Abang', lines: ['hijau', 'kuning'], demandWeight: 1.9 },
+        MANGGARAI:      { id: 'node/hub_mri',  name: 'Manggarai', lines: ['merah', 'biru', 'kuning', 'bandara'], demandWeight: 2.2 },
+        DURI:           { id: 'node/hub_du',   name: 'Duri', lines: ['kuning', 'cokelat', 'bandara'], demandWeight: 1.8 },
+        JATINEGARA:     { id: 'node/hub_jng',  name: 'Jatinegara', lines: ['biru', 'kuning'], demandWeight: 1.7 },
         KAMPUNG_BANDAN: { id: 'node/hub_kpb',  name: 'Kampung Bandan', lines: ['kuning', 'pink'], demandWeight: 1.5 },
-        DURI:           { id: 'node/hub_du',   name: 'Duri',           lines: ['kuning', 'cokelat', 'bandara'], demandWeight: 1.8 },
-        TANAH_ABANG:    { id: 'node/hub_thb',  name: 'Tanah Abang',    lines: ['hijau', 'kuning'], demandWeight: 1.9 },
-        MANGGARAI:      { id: 'node/hub_mri',  name: 'Manggarai',      lines: ['merah', 'biru', 'kuning', 'bandara'], demandWeight: 2.3 },
-        JATINEGARA:     { id: 'node/hub_jng',  name: 'Jatinegara',     lines: ['biru', 'kuning'], demandWeight: 1.7 },
-        CITAYAM:        { id: 'node/hub_cta',  name: 'Citayam',        lines: ['merah', 'kuning', 'nambo'], branch: 'Nambo', demandWeight: 1.6 },
-        BATU_CEPER:     { id: 'node/hub_bpr',  name: 'Batu Ceper',     lines: ['cokelat', 'bandara'], demandWeight: 1.5 },
-        RANGKASBITUNG:  { id: 'node/hub_rk',   name: 'Rangkasbitung',  lines: ['hijau', 'merak'], transferType: 'KRL_TO_DIESEL', demandWeight: 1.7 }
+        SUDIRMAN_BNI:   { id: 'node/hub_sud',  name: 'Kawasan Sudirman / BNI City', lines: ['kuning', 'bandara'], demandWeight: 1.8 },
+        CITAYAM:        { id: 'node/hub_cta',  name: 'Citayam', lines: ['merah', 'kuning', 'nambo'], branch: 'Nambo', demandWeight: 1.5 },
+        BATU_CEPER:     { id: 'node/hub_bpr',  name: 'Batu Ceper', lines: ['cokelat', 'bandara'], demandWeight: 1.5 },
+        RANGKASBITUNG:  { id: 'node/hub_rk',   name: 'Rangkasbitung', lines: ['hijau', 'merak'], transferType: 'KRL_TO_DIESEL', demandWeight: 1.7 }
       },
       routes: {
         hijau: {
           id: 'hijau',
-          name: 'Jalur Hijau (Rangkasbitung Line)',
-          menuSubtitle: 'Tanah Abang → Rangkasbitung',
-          menuDesc: '19 stasiun lengkap (Tanah Abang s.d. Rangkasbitung). Berakhir di hub transit Merak.',
+          category: 'krl',
+          name: 'Jalur Hijau (Tanah Abang – Rangkasbitung)',
           shortBadge: 'JALUR HIJAU • KRL',
           badgeClass: 'bg-emerald-500 text-slate-950',
-          cardBorder: 'border-emerald-500/45 from-emerald-950/80',
+          cardTheme: 'from-emerald-950/80 to-slate-900/90 border-emerald-500/45',
           btnClass: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
           lineHex: 0x10b981,
           electrified: true,
@@ -645,19 +417,39 @@
           rollingStock: 'krl_emu',
           baseSpeedLimit: 75,
           sceneryStyle: 'suburban_west',
-          length: _hijauSt[_hijauSt.length - 1].dist + 200,
+          length: 11960,
           curveSeed: { ampX1: 68, freq1: 0.24, ampX2: 32, freq2: 0.12, ampY: 4.5 },
-          stations: _hijauSt,
-          crossings: buildAutoCrossings(_hijauSt)
+          stations: [
+            { id: 'st_thb', name: 'Tanah Abang',    dist: 80,    service: 'stop', src: 'approx', landmark: 'tanah_abang', hub: 'TANAH_ABANG', importance: 1.9, elevated: false, isStart: true },
+            { id: 'st_plm', name: 'Palmerah',       dist: 730,   service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_kby', name: 'Kebayoran',      dist: 1380,  service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_pdj', name: 'Pondok Ranji',   dist: 2030,  service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_jmg', name: 'Jurang Mangu',   dist: 2680,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_sdm', name: 'Sudimara',       dist: 3330,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_rwb', name: 'Rawa Buntu',     dist: 3980,  service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_srp', name: 'Serpong',        dist: 4630,  service: 'stop', src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_csk', name: 'Cisauk',         dist: 5280,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_ccy', name: 'Cicayur',        dist: 5930,  service: 'stop', src: 'approx', importance: 1.0, elevated: false },
+            { id: 'st_prp', name: 'Parung Panjang', dist: 6580,  service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_clj', name: 'Cilejit',        dist: 7230,  service: 'stop', src: 'approx', importance: 1.0, elevated: false },
+            { id: 'st_dar', name: 'Daru',           dist: 7880,  service: 'stop', src: 'approx', importance: 0.9, elevated: false },
+            { id: 'st_tnj', name: 'Tenjo',          dist: 8530,  service: 'stop', src: 'approx', importance: 1.0, elevated: false },
+            { id: 'st_tgs', name: 'Tigaraksa',      dist: 9180,  service: 'stop', src: 'approx', importance: 1.1, elevated: false },
+            { id: 'st_cky', name: 'Cikoya',         dist: 9830,  service: 'stop', src: 'approx', importance: 0.9, elevated: false },
+            { id: 'st_mj',  name: 'Maja',           dist: 10480, service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_ctr', name: 'Citeras',        dist: 11130, service: 'stop', src: 'approx', importance: 0.9, elevated: false },
+            { id: 'st_rk',  name: 'Rangkasbitung',  dist: 11780, service: 'stop', src: 'approx', landmark: 'rangkasbitung', hub: 'RANGKASBITUNG', importance: 1.7, elevated: false, isTerminal: true }
+          ],
+          crossings: [1050, 2350, 3650, 4950, 6250, 7550, 8850, 10150, 11450]
         },
+
         merah: {
           id: 'merah',
-          name: 'Jalur Merah (Bogor Line)',
-          menuSubtitle: 'Jakarta Kota → Manggarai → Bogor',
-          menuDesc: '25 titik peta (24 berhenti + Gambir tidak berhenti). Jalur layang kota & hub Manggarai.',
+          category: 'krl',
+          name: 'Jalur Merah (Jakarta Kota – Manggarai – Bogor)',
           shortBadge: 'JALUR MERAH • KRL',
           badgeClass: 'bg-rose-500 text-white',
-          cardBorder: 'border-rose-500/45 from-rose-950/75',
+          cardTheme: 'from-rose-950/80 to-slate-900/90 border-rose-500/45',
           btnClass: 'bg-rose-500 hover:bg-rose-400 text-white',
           lineHex: 0xf43f5e,
           electrified: true,
@@ -665,19 +457,45 @@
           rollingStock: 'krl_emu',
           baseSpeedLimit: 75,
           sceneryStyle: 'urban_south',
-          length: _merahSt[_merahSt.length - 1].dist + 200,
-          curveSeed: { ampX1: 55, freq1: 0.21, ampX2: 28, freq2: 0.11, ampY: 5.8 },
-          stations: _merahSt,
-          crossings: buildAutoCrossings(_merahSt)
+          length: 14660,
+          curveSeed: { ampX1: 55, freq1: 0.21, ampX2: 28, freq2: 0.11, ampY: 6.2 },
+          stations: [
+            { id: 'st_jakk',  name: 'Jakarta Kota',      dist: 80,    service: 'stop', src: 'approx', landmark: 'jakarta_kota', hub: 'JAKARTA_KOTA', importance: 1.9, elevated: false, isStart: true },
+            { id: 'st_jyk',   name: 'Jayakarta',         dist: 680,   service: 'stop', src: 'approx', importance: 1.2, elevated: true },
+            { id: 'st_mgb',   name: 'Mangga Besar',      dist: 1280,  service: 'stop', src: 'approx', importance: 1.3, elevated: true },
+            { id: 'st_swb',   name: 'Sawah Besar',       dist: 1880,  service: 'stop', src: 'approx', importance: 1.2, elevated: true },
+            { id: 'st_jua',   name: 'Juanda',            dist: 2480,  service: 'stop', src: 'approx', importance: 1.5, elevated: true },
+            { id: 'st_gmr',   name: 'Gambir',            dist: 3080,  service: 'pass', src: 'approx', importance: 1.4, elevated: true },
+            { id: 'st_gdd',   name: 'Gondangdia',        dist: 3680,  service: 'stop', src: 'approx', importance: 1.4, elevated: true },
+            { id: 'st_ckn',   name: 'Cikini',            dist: 4280,  service: 'stop', src: 'approx', importance: 1.3, elevated: true },
+            { id: 'st_mri',   name: 'Manggarai',         dist: 4880,  service: 'stop', src: 'approx', landmark: 'manggarai', hub: 'MANGGARAI', importance: 2.2, elevated: true },
+            { id: 'st_teb',   name: 'Tebet',             dist: 5480,  service: 'stop', src: 'approx', importance: 1.6, elevated: false },
+            { id: 'st_cwg',   name: 'Cawang',            dist: 6080,  service: 'stop', src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_drn',   name: 'Duren Kalibata',    dist: 6680,  service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_pmb',   name: 'Pasar Minggu Baru', dist: 7280,  service: 'stop', src: 'approx', importance: 1.1, elevated: false },
+            { id: 'st_psm',   name: 'Pasar Minggu',      dist: 7880,  service: 'stop', src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_tjb_m', name: 'Tanjung Barat',     dist: 8480,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_lna',   name: 'Lenteng Agung',     dist: 9080,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_up',    name: 'Univ. Pancasila',   dist: 9680,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_ui',    name: 'Univ. Indonesia',   dist: 10280, service: 'stop', src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_poc',   name: 'Pondok Cina',       dist: 10880, service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_dpb',   name: 'Depok Baru',        dist: 11480, service: 'stop', src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_dp',    name: 'Depok',             dist: 12080, service: 'stop', src: 'approx', importance: 1.6, elevated: false },
+            { id: 'st_cta',   name: 'Citayam',           dist: 12680, service: 'stop', src: 'approx', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.5, elevated: false },
+            { id: 'st_bjd',   name: 'Bojong Gede',       dist: 13280, service: 'stop', src: 'approx', importance: 1.6, elevated: false },
+            { id: 'st_clt',   name: 'Cilebut',           dist: 13880, service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_boo',   name: 'Bogor',             dist: 14480, service: 'stop', src: 'approx', importance: 1.9, elevated: false, isTerminal: true }
+          ],
+          crossings: [5780, 6980, 8180, 9380, 11780, 12980, 14180]
         },
+
         biru: {
           id: 'biru',
-          name: 'Jalur Biru (Bekasi / Cikarang Line)',
-          menuSubtitle: 'Jakarta Kota → Manggarai → Jatinegara → Cikarang',
-          menuDesc: '21 titik peta (19 berhenti; Gambir & Cipinang tidak berhenti). Lintas utama timur.',
+          category: 'krl',
+          name: 'Jalur Biru (Jakarta Kota – Manggarai – Bekasi – Cikarang)',
           shortBadge: 'JALUR BIRU • KRL',
           badgeClass: 'bg-sky-500 text-slate-950',
-          cardBorder: 'border-sky-500/45 from-sky-950/80',
+          cardTheme: 'from-sky-950/80 to-slate-900/90 border-sky-500/45',
           btnClass: 'bg-sky-500 hover:bg-sky-400 text-slate-950',
           lineHex: 0x0ea5e9,
           electrified: true,
@@ -685,39 +503,93 @@
           rollingStock: 'krl_emu',
           baseSpeedLimit: 75,
           sceneryStyle: 'urban_east',
-          length: _biruSt[_biruSt.length - 1].dist + 200,
+          length: 12660,
           curveSeed: { ampX1: 72, freq1: 0.25, ampX2: 36, freq2: 0.14, ampY: 3.6 },
-          stations: _biruSt,
-          crossings: buildAutoCrossings(_biruSt)
+          stations: [
+            { id: 'st_jakk_b', name: 'Jakarta Kota', dist: 80,    service: 'stop', src: 'approx', landmark: 'jakarta_kota', hub: 'JAKARTA_KOTA', importance: 1.9, elevated: false, isStart: true },
+            { id: 'st_jyk_b',  name: 'Jayakarta',    dist: 700,   service: 'stop', src: 'approx', importance: 1.2, elevated: true },
+            { id: 'st_mgb_b',  name: 'Mangga Besar', dist: 1320,  service: 'stop', src: 'approx', importance: 1.3, elevated: true },
+            { id: 'st_swb_b',  name: 'Sawah Besar',  dist: 1940,  service: 'stop', src: 'approx', importance: 1.2, elevated: true },
+            { id: 'st_jua_b',  name: 'Juanda',       dist: 2560,  service: 'stop', src: 'approx', importance: 1.5, elevated: true },
+            { id: 'st_gmr_b',  name: 'Gambir',       dist: 3180,  service: 'pass', src: 'approx', importance: 1.4, elevated: true },
+            { id: 'st_gdd_b',  name: 'Gondangdia',   dist: 3800,  service: 'stop', src: 'approx', importance: 1.4, elevated: true },
+            { id: 'st_ckn_b',  name: 'Cikini',       dist: 4420,  service: 'stop', src: 'approx', importance: 1.3, elevated: true },
+            { id: 'st_mri_b',  name: 'Manggarai',    dist: 5040,  service: 'stop', src: 'approx', landmark: 'manggarai', hub: 'MANGGARAI', importance: 2.2, elevated: false },
+            { id: 'st_jng_b',  name: 'Jatinegara',   dist: 5660,  service: 'stop', src: 'approx', hub: 'JATINEGARA', importance: 1.8, elevated: false },
+            { id: 'st_cpn',    name: 'Cipinang',     dist: 6280,  service: 'pass', src: 'approx', importance: 0.9, elevated: false },
+            { id: 'st_kld',    name: 'Klender',      dist: 6900,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_bua',    name: 'Buaran',       dist: 7520,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_klb',    name: 'Klender Baru', dist: 8140,  service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_cuk',    name: 'Cakung',       dist: 8760,  service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_kri',    name: 'Kranji',       dist: 9380,  service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_bks',    name: 'Bekasi',       dist: 10000, service: 'stop', src: 'approx', importance: 1.8, elevated: false },
+            { id: 'st_bkt',    name: 'Bekasi Timur', dist: 10620, service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_tb',     name: 'Tambun',       dist: 11240, service: 'stop', src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_cbt',    name: 'Cibitung',     dist: 11860, service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_ckr',    name: 'Cikarang',     dist: 12480, service: 'stop', src: 'approx', importance: 1.6, elevated: false, isTerminal: true }
+          ],
+          crossings: [5350, 6590, 7830, 9070, 10310, 11550]
         },
+
         kuning: {
           id: 'kuning',
-          name: 'Jalur Kuning (Loop Line)',
-          menuSubtitle: 'Bogor → Manggarai → Tanah Abang → Kp. Bandan → Jatinegara',
-          menuDesc: '31 titik peta (29 berhenti; Mampang lewat, Rajawali tidak aktif). Penuh stasiun transit.',
-          shortBadge: 'JALUR KUNING • KRL',
-          badgeClass: 'bg-amber-400 text-slate-950',
-          cardBorder: 'border-amber-400/50 from-amber-950/75',
-          btnClass: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
+          category: 'krl',
+          name: 'Jalur Kuning Loop (Bogor – Tanah Abang – Pasar Senen – Jatinegara)',
+          shortBadge: 'JALUR KUNING • LOOP',
+          badgeClass: 'bg-yellow-400 text-slate-950',
+          cardTheme: 'from-yellow-950/75 to-slate-900/90 border-yellow-400/45',
+          btnClass: 'bg-yellow-400 hover:bg-yellow-300 text-slate-950',
           lineHex: 0xfacc15,
           electrified: true,
           doubleTrack: true,
           rollingStock: 'krl_emu',
           baseSpeedLimit: 75,
           sceneryStyle: 'urban_south',
-          length: _kuningSt[_kuningSt.length - 1].dist + 200,
-          curveSeed: { ampX1: 64, freq1: 0.22, ampX2: 30, freq2: 0.11, ampY: 4.2 },
-          stations: _kuningSt,
-          crossings: buildAutoCrossings(_kuningSt)
+          length: 17060,
+          curveSeed: { ampX1: 64, freq1: 0.22, ampX2: 30, freq2: 0.12, ampY: 4.2 },
+          stations: [
+            { id: 'st_boo_k', name: 'Bogor',             dist: 80,    service: 'stop',     src: 'approx', importance: 1.9, elevated: false, isStart: true },
+            { id: 'st_clt_k', name: 'Cilebut',           dist: 640,   service: 'stop',     src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_bjd_k', name: 'Bojong Gede',       dist: 1200,  service: 'stop',     src: 'approx', importance: 1.6, elevated: false },
+            { id: 'st_cta_k', name: 'Citayam',           dist: 1760,  service: 'stop',     src: 'approx', hub: 'CITAYAM', hasNamboBranch: true, importance: 1.5, elevated: false },
+            { id: 'st_dp_k',  name: 'Depok',             dist: 2320,  service: 'stop',     src: 'approx', importance: 1.6, elevated: false },
+            { id: 'st_dpb_k', name: 'Depok Baru',        dist: 2880,  service: 'stop',     src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_poc_k', name: 'Pondok Cina',       dist: 3440,  service: 'stop',     src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_ui_k',  name: 'Univ. Indonesia',   dist: 4000,  service: 'stop',     src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_up_k',  name: 'Univ. Pancasila',   dist: 4560,  service: 'stop',     src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_lna_k', name: 'Lenteng Agung',     dist: 5120,  service: 'stop',     src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_tjb_k', name: 'Tanjung Barat',     dist: 5680,  service: 'stop',     src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_psm_k', name: 'Pasar Minggu',      dist: 6240,  service: 'stop',     src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_pmb_k', name: 'Pasar Minggu Baru', dist: 6800,  service: 'stop',     src: 'approx', importance: 1.1, elevated: false },
+            { id: 'st_drn_k', name: 'Duren Kalibata',    dist: 7360,  service: 'stop',     src: 'approx', importance: 1.4, elevated: false },
+            { id: 'st_cwg_k', name: 'Cawang',            dist: 7920,  service: 'stop',     src: 'approx', importance: 1.5, elevated: false },
+            { id: 'st_teb_k', name: 'Tebet',             dist: 8480,  service: 'stop',     src: 'approx', importance: 1.6, elevated: false },
+            { id: 'st_mri_k', name: 'Manggarai',         dist: 9040,  service: 'stop',     src: 'approx', landmark: 'manggarai', hub: 'MANGGARAI', importance: 2.2, elevated: false },
+            { id: 'st_mmp',   name: 'Mampang',           dist: 9600,  service: 'pass',     src: 'approx', importance: 0.8, elevated: false },
+            { id: 'st_sud',   name: 'Sudirman',          dist: 10160, service: 'stop',     src: 'approx', hub: 'SUDIRMAN_BNI', importance: 1.8, elevated: false },
+            { id: 'st_kat',   name: 'Karet',             dist: 10720, service: 'stop',     src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_thb_k', name: 'Tanah Abang',       dist: 11280, service: 'stop',     src: 'approx', landmark: 'tanah_abang', hub: 'TANAH_ABANG', importance: 1.9, elevated: false },
+            { id: 'st_du_k',  name: 'Duri',              dist: 11840, service: 'stop',     src: 'approx', hub: 'DURI', importance: 1.7, elevated: false },
+            { id: 'st_ak',    name: 'Angke',             dist: 12400, service: 'stop',     src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_kpb_k', name: 'Kampung Bandan',    dist: 12960, service: 'stop',     src: 'approx', hub: 'KAMPUNG_BANDAN', importance: 1.5, elevated: false },
+            { id: 'st_rjw',   name: 'Rajawali',          dist: 13520, service: 'inactive', src: 'approx', importance: 0.5, elevated: false },
+            { id: 'st_kmy',   name: 'Kemayoran',         dist: 14080, service: 'stop',     src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_pse',   name: 'Pasar Senen',       dist: 14640, service: 'stop',     src: 'approx', importance: 1.8, elevated: false },
+            { id: 'st_gst',   name: 'Gang Sentiong',     dist: 15200, service: 'stop',     src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_kmt',   name: 'Kramat',            dist: 15760, service: 'stop',     src: 'approx', importance: 1.1, elevated: false },
+            { id: 'st_pok',   name: 'Pondok Jati',       dist: 16320, service: 'stop',     src: 'approx', importance: 1.1, elevated: false },
+            { id: 'st_jng_k', name: 'Jatinegara',        dist: 16880, service: 'stop',     src: 'approx', hub: 'JATINEGARA', importance: 1.8, elevated: false, isTerminal: true }
+          ],
+          crossings: [1480, 3160, 5960, 8200, 10980, 12120, 13800, 15480, 16600]
         },
+
         cokelat: {
           id: 'cokelat',
-          name: 'Jalur Cokelat (Tangerang Line)',
-          menuSubtitle: 'Duri → Batu Ceper → Tangerang',
-          menuDesc: '11 stasiun lengkap (Duri, Grogol, Pesing, Taman Kota, s.d. Tangerang).',
+          category: 'krl',
+          name: 'Jalur Cokelat (Duri – Tangerang)',
           shortBadge: 'JALUR COKELAT • KRL',
-          badgeClass: 'bg-amber-700 text-white',
-          cardBorder: 'border-amber-700/60 from-amber-950/80',
+          badgeClass: 'bg-amber-600 text-white',
+          cardTheme: 'from-amber-950/80 to-slate-900/90 border-amber-600/45',
           btnClass: 'bg-amber-600 hover:bg-amber-500 text-white',
           lineHex: 0xb45309,
           electrified: true,
@@ -725,108 +597,153 @@
           rollingStock: 'krl_emu',
           baseSpeedLimit: 70,
           sceneryStyle: 'suburban_west',
-          length: _cokelatSt[_cokelatSt.length - 1].dist + 200,
+          length: 6760,
           curveSeed: { ampX1: 50, freq1: 0.22, ampX2: 24, freq2: 0.13, ampY: 2.6 },
-          stations: _cokelatSt,
-          crossings: buildAutoCrossings(_cokelatSt)
+          stations: [
+            { id: 'st_du_c', name: 'Duri',         dist: 80,   service: 'stop', src: 'approx', hub: 'DURI', importance: 1.7, elevated: false, isStart: true },
+            { id: 'st_grg',  name: 'Grogol',       dist: 730,  service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_psg',  name: 'Pesing',       dist: 1380, service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_tko',  name: 'Taman Kota',   dist: 2030, service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_bji',  name: 'Bojong Indah', dist: 2680, service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_rw',   name: 'Rawa Buaya',   dist: 3330, service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_kds',  name: 'Kali Deres',   dist: 3980, service: 'stop', src: 'approx', importance: 1.3, elevated: false },
+            { id: 'st_pi',   name: 'Poris',        dist: 4630, service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_bpr',  name: 'Batu Ceper',   dist: 5280, service: 'stop', src: 'approx', hub: 'BATU_CEPER', importance: 1.5, elevated: false },
+            { id: 'st_tti',  name: 'Tanah Tinggi', dist: 5930, service: 'stop', src: 'approx', importance: 1.1, elevated: false },
+            { id: 'st_tng',  name: 'Tangerang',    dist: 6580, service: 'stop', src: 'approx', importance: 1.6, elevated: false, isTerminal: true }
+          ],
+          crossings: [400, 1050, 1700, 2990, 4300, 5600]
         },
+
         pink: {
           id: 'pink',
-          name: 'Jalur Pink (Tanjung Priok Line)',
-          menuSubtitle: 'Jakarta Kota → Kampung Bandan → Ancol → Tanjung Priok',
-          menuDesc: '4 stasiun lengkap lintas pesisir utara Jakarta.',
+          category: 'krl',
+          name: 'Jalur Pink (Jakarta Kota – Tanjung Priok)',
           shortBadge: 'JALUR PINK • KRL',
           badgeClass: 'bg-pink-500 text-white',
-          cardBorder: 'border-pink-500/50 from-pink-950/75',
+          cardTheme: 'from-pink-950/80 to-slate-900/90 border-pink-500/45',
           btnClass: 'bg-pink-500 hover:bg-pink-400 text-white',
           lineHex: 0xec4899,
           electrified: true,
           doubleTrack: true,
           rollingStock: 'krl_emu',
-          baseSpeedLimit: 70,
+          baseSpeedLimit: 65,
           sceneryStyle: 'urban_east',
-          length: _pinkSt[_pinkSt.length - 1].dist + 200,
-          curveSeed: { ampX1: 42, freq1: 0.26, ampX2: 18, freq2: 0.14, ampY: 2.0 },
-          stations: _pinkSt,
-          crossings: buildAutoCrossings(_pinkSt)
+          length: 3120,
+          curveSeed: { ampX1: 42, freq1: 0.23, ampX2: 20, freq2: 0.14, ampY: 2.2 },
+          stations: [
+            { id: 'st_jakk_p', name: 'Jakarta Kota',   dist: 80,   service: 'stop', src: 'approx', landmark: 'jakarta_kota', hub: 'JAKARTA_KOTA', importance: 1.8, elevated: false, isStart: true },
+            { id: 'st_kpb_p',  name: 'Kampung Bandan', dist: 1030, service: 'stop', src: 'approx', hub: 'KAMPUNG_BANDAN', importance: 1.5, elevated: false },
+            { id: 'st_acl',    name: 'Ancol',          dist: 1980, service: 'stop', src: 'approx', importance: 1.2, elevated: false },
+            { id: 'st_tpk',    name: 'Tanjung Priok',  dist: 2930, service: 'stop', src: 'approx', importance: 1.5, elevated: false, isTerminal: true }
+          ],
+          crossings: [550, 1500, 2460]
         },
+
         nambo: {
           id: 'nambo',
-          name: 'Cabang Nambo (Nambo Branch)',
-          menuSubtitle: 'Citayam → Cibinong → Nambo',
-          menuDesc: '5 titik peta (3 berhenti; Pondok Rajeg & Gunung Putri tidak berhenti).',
+          category: 'krl',
+          name: 'Cabang Nambo (Citayam – Cibinong – Nambo)',
           shortBadge: 'CABANG NAMBO • KRL',
-          badgeClass: 'bg-yellow-500 text-slate-950',
-          cardBorder: 'border-yellow-500/45 from-yellow-950/70',
-          btnClass: 'bg-yellow-500 hover:bg-yellow-400 text-slate-950',
-          lineHex: 0xeab308,
+          badgeClass: 'bg-amber-400 text-slate-950',
+          cardTheme: 'from-amber-950/70 to-slate-900/90 border-amber-400/45',
+          btnClass: 'bg-amber-400 hover:bg-amber-300 text-slate-950',
+          lineHex: 0xf59e0b,
           electrified: true,
-          doubleTrack: true,
+          doubleTrack: false,
           rollingStock: 'krl_emu',
-          baseSpeedLimit: 68,
+          baseSpeedLimit: 70,
           sceneryStyle: 'suburban_west',
-          length: _namboSt[_namboSt.length - 1].dist + 200,
-          curveSeed: { ampX1: 60, freq1: 0.24, ampX2: 26, freq2: 0.12, ampY: 5.0 },
-          stations: _namboSt,
-          crossings: buildAutoCrossings(_namboSt)
+          length: 3960,
+          curveSeed: { ampX1: 62, freq1: 0.21, ampX2: 28, freq2: 0.11, ampY: 4.8 },
+          stations: [
+            { id: 'st_cta_n', name: 'Citayam',      dist: 80,   service: 'stop', src: 'approx', hub: 'CITAYAM', importance: 1.5, siding: true, isStart: true },
+            { id: 'st_pdr',   name: 'Pondok Rajeg', dist: 1000, service: 'pass', src: 'approx', importance: 0.8, siding: false },
+            { id: 'st_cbn',   name: 'Cibinong',     dist: 1920, service: 'stop', src: 'approx', importance: 1.4, siding: true },
+            { id: 'st_gnp',   name: 'Gunung Putri', dist: 2840, service: 'pass', src: 'approx', importance: 0.8, siding: false },
+            { id: 'st_nmo',   name: 'Nambo',        dist: 3760, service: 'stop', src: 'approx', importance: 1.3, siding: true, isTerminal: true }
+          ],
+          crossings: [540, 1460, 2380, 3300]
         },
+
         bandara: {
           id: 'bandara',
-          name: 'Rute Bandara Soekarno-Hatta',
-          menuSubtitle: 'Manggarai → BNI City → Duri → Batu Ceper → Bandara Soekarno-Hatta',
-          menuDesc: '5 stasiun ekspres berlistrik LAA dengan rangkaian Tipe A / Tipe B.',
-          shortBadge: 'BANDARA • LAA',
-          badgeClass: 'bg-indigo-500 text-white',
-          cardBorder: 'border-indigo-500/50 from-indigo-950/80',
-          btnClass: 'bg-indigo-500 hover:bg-indigo-400 text-white',
-          lineHex: 0x6366f1,
+          category: 'bandara',
+          name: 'KA Bandara Soekarno-Hatta (Manggarai – SHIA)',
+          shortBadge: 'KA BANDARA • EKSPRES',
+          badgeClass: 'bg-cyan-400 text-slate-950',
+          cardTheme: 'from-cyan-950/85 via-slate-900/90 to-blue-950/80 border-cyan-400/50',
+          btnClass: 'bg-cyan-400 hover:bg-cyan-300 text-slate-950',
+          lineHex: 0x06b6d4,
           electrified: true,
           doubleTrack: true,
           rollingStock: 'bandara_a',
           baseSpeedLimit: 85,
-          sceneryStyle: 'urban_east',
-          length: _bandaraSt[_bandaraSt.length - 1].dist + 200,
-          curveSeed: { ampX1: 58, freq1: 0.20, ampX2: 28, freq2: 0.11, ampY: 3.4 },
-          stations: _bandaraSt,
-          crossings: buildAutoCrossings(_bandaraSt)
+          sceneryStyle: 'suburban_west',
+          length: 6480,
+          curveSeed: { ampX1: 58, freq1: 0.19, ampX2: 26, freq2: 0.10, ampY: 3.4 },
+          stations: [
+            { id: 'st_mri_ba', name: 'Manggarai',               dist: 80,   service: 'stop', src: 'approx', landmark: 'manggarai',      hub: 'MANGGARAI',    importance: 1.8, elevated: false, isStart: true },
+            { id: 'st_bni',    name: 'BNI City (Sudirman Baru)', dist: 1630, service: 'stop', src: 'approx', hub: 'SUDIRMAN_BNI',        importance: 1.7, elevated: false },
+            { id: 'st_du_ba',  name: 'Duri',                    dist: 3180, service: 'stop', src: 'approx', hub: 'DURI',                importance: 1.5, elevated: false },
+            { id: 'st_bpr_ba', name: 'Batu Ceper',              dist: 4730, service: 'stop', src: 'approx', hub: 'BATU_CEPER',          importance: 1.5, elevated: false },
+            { id: 'st_shia',   name: 'Bandara Soekarno-Hatta',  dist: 6280, service: 'stop', src: 'approx', landmark: 'soekarno_hatta', importance: 2.0, elevated: false, isTerminal: true }
+          ],
+          crossings: [2400, 3950, 5450]
         },
+
         merak: {
           id: 'merak',
+          category: 'merak',
           name: 'Kereta Lokal Merak (CC 201 + K3)',
-          menuSubtitle: 'Rangkasbitung → Serang → Cilegon → Merak',
-          menuDesc: '11 stasiun rel tunggal non-listrik + sepur belok persilangan.',
           shortBadge: 'LOKAL MERAK • DIESEL',
           badgeClass: 'bg-orange-500 text-slate-950',
-          cardBorder: 'border-orange-500/50 from-orange-950/80',
-          btnClass: 'bg-orange-500 hover:bg-orange-400 text-slate-950',
+          cardTheme: 'from-orange-950/85 via-slate-900/90 to-sky-950/75 border-orange-500/50',
+          btnClass: 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950',
           lineHex: 0xf97316,
-          electrified: false,        // WAJIB: Non-listrik (Tanpa LAA)
-          doubleTrack: false,        // WAJIB: Rel tunggal + passing sidings
-          rollingStock: 'cc201_k3',  // WAJIB: Hanya CC 201 + K3
+          electrified: false,
+          doubleTrack: false,
+          rollingStock: 'cc201_k3',
           baseSpeedLimit: 68,
           sceneryStyle: 'rural_banten',
-          length: _merakSt[_merakSt.length - 1].dist + 200,
+          length: 11200,
           curveSeed: { ampX1: 95, freq1: 0.20, ampX2: 48, freq2: 0.10, ampY: 7.4 },
-          stations: _merakSt,
-          crossings: buildAutoCrossings(_merakSt, false)
+          stations: [
+            { id: 'st_rk_m', name: 'Rangkasbitung', dist: 80,    service: 'stop', src: 'approx', landmark: 'rangkasbitung', hub: 'RANGKASBITUNG', importance: 1.7, siding: true, isStart: true },
+            { id: 'st_ct',   name: 'Catang',        dist: 1160,  service: 'stop', src: 'approx', importance: 0.8, siding: true },
+            { id: 'st_jbu',  name: 'Jambubaru',     dist: 2240,  service: 'stop', src: 'approx', importance: 0.7, siding: false },
+            { id: 'st_ckl',  name: 'Cikeusal',      dist: 3340,  service: 'stop', src: 'approx', importance: 0.9, siding: true },
+            { id: 'st_wlt',  name: 'Walantaka',     dist: 4440,  service: 'stop', src: 'approx', importance: 0.8, siding: false },
+            { id: 'st_sg',   name: 'Serang',        dist: 5620,  service: 'stop', src: 'approx', importance: 1.5, siding: true },
+            { id: 'st_kgu',  name: 'Karangantu',    dist: 6720,  service: 'stop', src: 'approx', importance: 0.8, siding: false },
+            { id: 'st_tjb',  name: 'Tonjongbaru',   dist: 7780,  service: 'stop', src: 'approx', importance: 0.7, siding: false },
+            { id: 'st_clg',  name: 'Cilegon',       dist: 8880,  service: 'stop', src: 'approx', importance: 1.4, siding: true },
+            { id: 'st_ken',  name: 'Krenceng',      dist: 9940,  service: 'stop', src: 'approx', importance: 0.9, siding: false },
+            { id: 'st_mer',  name: 'Merak',         dist: 11020, service: 'stop', src: 'approx', landmark: 'merak', importance: 1.6, siding: true, isTerminal: true }
+          ],
+          crossings: [640, 1720, 2800, 3900, 5040, 6180, 7250, 8340, 9420, 10460]
         }
       }
     };
 
+    // Patch manual terpisah (dipertahankan saat pembaruan snapshot OSM)
     const OSM_OVERRIDES = [
-      { id: 'ovr_01', route: 'merah', stationId: 'st_mr_8', field: 'elevated', value: true, note: 'Peron layang Bogor Line Manggarai' },
-      { id: 'ovr_02', route: 'hijau', stationId: 'st_hj_0', field: 'platformOffset', value: 0.15, note: 'Penyelarasan tepi peron Tanah Abang' },
-      { id: 'ovr_03', route: 'merak', stationId: 'st_mk_5', field: 'sidingLength', value: 260, note: 'Sepur belok persilangan St. Serang' },
-      { id: 'ovr_04', route: 'merak', stationId: 'st_mk_8', field: 'sidingLength', value: 260, note: 'Sepur belok persilangan St. Cilegon' },
-      { id: 'ovr_05', route: 'merah', stationId: 'st_mr_21', field: 'hasNamboBranch', value: true, note: 'Percabangan visual lintas Nambo di Citayam' }
+      { id: 'ovr_01', route: 'merah',   stationId: 'st_mri',  field: 'elevated',       value: true,             note: 'Peron layang Bogor Line Manggarai' },
+      { id: 'ovr_02', route: 'hijau',   stationId: 'st_thb',  field: 'platformOffset', value: 0.15,             note: 'Penyelarasan tepi peron Tanah Abang' },
+      { id: 'ovr_03', route: 'merak',   stationId: 'st_sg',   field: 'sidingLength',   value: 260,              note: 'Sepur belok persilangan St. Serang' },
+      { id: 'ovr_04', route: 'merak',   stationId: 'st_clg',  field: 'sidingLength',   value: 260,              note: 'Sepur belok persilangan St. Cilegon' },
+      { id: 'ovr_05', route: 'merah',   stationId: 'st_cta',  field: 'hasNamboBranch', value: true,             note: 'Percabangan visual lintas Nambo di Citayam' },
+      { id: 'ovr_06', route: 'nambo',   stationId: 'st_cbn',  field: 'sidingLength',   value: 250,              note: 'Sepur belok persilangan St. Cibinong' },
+      { id: 'ovr_07', route: 'bandara', stationId: 'st_shia', field: 'landmark',       value: 'soekarno_hatta', note: 'Atap rangka baja melengkung St. Bandara Soekarno-Hatta' }
     ];
 
     // =========================================================================
-    // SPESIFIKASI ROLLING STOCK (KRL EMU, BANDARA TIPE A, BANDARA TIPE B, CC 201)
+    // SPESIFIKASI ROLLING STOCK (KRL 205, BANDARA TIPE A & TIPE B, CC 201 + K3)
     // =========================================================================
     const TRAIN_SPECS = {
       krl_emu: {
         label: 'EMU COMMUTER 205 (4 Kereta)',
+        shortName: 'EMU Seri 205',
         type: 'krl',
         cars: 4,
         mass: 136000,
@@ -846,47 +763,52 @@
         adhesionMassRatio: 0.65
       },
       bandara_a: {
-        label: 'BANDARA EXPRESS TIPE A (4 Kereta [est.])',
+        label: 'KA BANDARA TIPE A (4 Kereta)',
+        shortName: 'Tipe A (Putih–Oranye • Skirt Merah)',
+        desc: 'Bodi putih, strip oranye, skirt depan merah dengan kopel terbuka [estimasi 4 kereta]',
         type: 'krl',
-        cars: 4,
-        mass: 142000,         // [estimasi] 4 kereta EMU bandara
+        cars: 4,              // [estimasi] diseragamkan default 4 kereta
+        mass: 144000,         // [estimasi] ~144 ton interior eksekutif + rak bagasi
         maxNotch: 5,
         maxBrake: 5,
-        maxTractiveN: 198000, // [estimasi] akselerasi halus bertenaga
-        maxPowerW: 2450000,   // [estimasi] ~2.45 MW
-        maxBrakeN: 190000,
-        maxSpeedKmh: 95,      // [estimasi] kecepatan dinas bandara lebih tinggi
-        davisA: 1850,
+        maxTractiveN: 198000, // [estimasi] VVVF-IGBT akselerasi halus responsif
+        maxPowerW: 2400000,   // [estimasi] ~2.4 MW
+        maxBrakeN: 192000,
+        maxSpeedKmh: 95,      // [estimasi] batas ekspres koridor Bandara
+        davisA: 1820,
         davisB: 41,
         davisC: 4.4,
         airBrake: false,
         baseDwell: 6.0,
         doorFlowRate: 5.2,
-        capacity: 320,        // [estimasi] konfigurasi kursi penuh bandara
+        capacity: 272,        // [estimasi] kursi reservasi 4 kereta
         adhesionMassRatio: 0.65
       },
       bandara_b: {
-        label: 'BANDARA EXPRESS TIPE B (4 Kereta [est.])',
+        label: 'KA BANDARA TIPE B (4 Kereta)',
+        shortName: 'Tipe B (Muka Abu-Biru • Skirt Abu)',
+        desc: 'Bodi putih, muka depan abu-biru, strip oranye tepi samping, skirt abu gelap [estimasi 4 kereta]',
         type: 'krl',
-        cars: 4,
-        mass: 146000,         // [estimasi] 4 kereta seri bandara generasi baru
+        cars: 4,              // [estimasi] default 4 kereta
+        mass: 138000,         // [estimasi] ~138 ton
         maxNotch: 5,
         maxBrake: 5,
-        maxTractiveN: 204000, // [estimasi]
-        maxPowerW: 2550000,   // [estimasi] ~2.55 MW
-        maxBrakeN: 194000,
-        maxSpeedKmh: 98,      // [estimasi]
-        davisA: 1820,
-        davisB: 40,
-        davisC: 4.2,
+        maxTractiveN: 190000, // [estimasi]
+        maxPowerW: 2200000,   // [estimasi]
+        maxBrakeN: 186000,
+        maxSpeedKmh: 90,      // [estimasi]
+        davisA: 1880,
+        davisB: 43,
+        davisC: 4.7,
         airBrake: false,
         baseDwell: 6.0,
         doorFlowRate: 5.4,
-        capacity: 340,        // [estimasi]
-        adhesionMassRatio: 0.68
+        capacity: 260,        // [estimasi]
+        adhesionMassRatio: 0.65
       },
       cc201_k3: {
         label: 'CC 201 + 4 K3 EKONOMI',
+        shortName: 'CC 201 + 4 K3',
         type: 'merak',
         cars: 5,
         mass: 242000,
@@ -908,11 +830,20 @@
     };
 
     let osmValidationReport = {
-      valid: true, connectivityGaps: 0, totalStations: 0,
-      osmCount: 0, approxCount: 0, overridesApplied: 0, boundaryCheck: 'PASS'
+      valid: true,
+      connectivityGaps: 0,
+      totalStations: 0,
+      snappedStations: 0,
+      osmCount: 0,
+      approxCount: 0,
+      stopCount: 0,
+      passCount: 0,
+      inactiveCount: 0,
+      overridesApplied: 0,
+      boundaryCheck: 'PASS'
     };
 
-    // Perbaikan B11 + Badge jujur approx vs osm (Tahap 3 & 4)
+    // Validator jujur approx vs osm + Fix B11 (tidak dikunci ke 'krl_emu')
     function applyAndValidateOSMData() {
       let applied = 0;
       OSM_OVERRIDES.forEach((ovr) => {
@@ -925,30 +856,45 @@
         }
       });
 
-      let gaps = 0;
-      let totalSt = 0;
-      let osmCount = 0;
-      let approxCount = 0;
+      let gaps = 0, totalSt = 0, snapped = 0;
+      let osmCount = 0, approxCount = 0;
+      let stopCount = 0, passCount = 0, inactiveCount = 0;
       let boundaryPass = true;
 
       Object.values(OSM_DATASET.routes).forEach((route) => {
         const spec = TRAIN_SPECS[route.rollingStock];
-        // Perbaikan B11: validasi berdasar spec.type, tidak terkunci pada 'krl_emu'
+        // Fix B11: validasi berbasis tipe spesifikasi ('krl' vs 'merak'), bukan string tunggal 'krl_emu'
         if (!spec) {
           boundaryPass = false;
-        } else if (route.electrified) {
-          if (spec.type !== 'krl') boundaryPass = false;
+        } else if (route.id === 'merak') {
+          if (route.electrified || route.rollingStock !== 'cc201_k3' || spec.type !== 'merak') boundaryPass = false;
         } else {
-          if (spec.type !== 'merak') boundaryPass = false;
+          if (!route.electrified || spec.type !== 'krl' || route.rollingStock === 'cc201_k3') boundaryPass = false;
         }
+        if (route.id === 'bandara' && route.stations.length !== 5) boundaryPass = false;
 
         let prevDist = -1;
         route.stations.forEach((st) => {
           totalSt++;
-          if (st.src === 'osm') osmCount++;
-          else approxCount++;
+          if (!st.service) st.service = 'stop';
 
-          if (st.dist <= prevDist || st.dist > route.length) gaps++;
+          const hasRealOSMCoord = st.src === 'osm' && Number.isFinite(st.lat) && Number.isFinite(st.lon);
+          if (hasRealOSMCoord) {
+            osmCount++;
+          } else {
+            st.src = 'approx';
+            approxCount++;
+          }
+
+          if (st.service === 'stop') stopCount++;
+          else if (st.service === 'pass') passCount++;
+          else if (st.service === 'inactive') inactiveCount++;
+
+          if (st.dist <= prevDist || st.dist > route.length) {
+            gaps++;
+          } else {
+            snapped++;
+          }
           prevDist = st.dist;
         });
       });
@@ -957,15 +903,19 @@
         valid: gaps === 0 && boundaryPass,
         connectivityGaps: gaps,
         totalStations: totalSt,
+        snappedStations: snapped,
         osmCount,
         approxCount,
+        stopCount,
+        passCount,
+        inactiveCount,
         overridesApplied: applied,
         boundaryCheck: boundaryPass ? 'PASS' : 'FAIL'
       };
 
       const badge = document.getElementById('menu-osm-badge');
       if (badge) {
-        badge.textContent = `Data ${OSM_DATASET.version} • ${osmCount} OSM / ${approxCount} Approx (${gaps} Celah • ${osmValidationReport.boundaryCheck})`;
+        badge.textContent = `Data ${OSM_DATASET.version} • ${osmCount} OSM | ${approxCount} Approx (${totalSt} Titik, ${gaps} Celah)`;
         badge.className = approxCount > 0
           ? 'px-2.5 py-0.5 text-[10px] font-mono-tech font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40'
           : 'px-2.5 py-0.5 text-[10px] font-mono-tech font-bold rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40';
@@ -995,8 +945,7 @@
     let signalBlocks = [];
     let crossingObjects = [];
     let aiTrains = [];
-    let aiMeshPoolKRL = [];
-    let aiMeshPoolMerak = [];
+    let aiMeshPools = {}; // Fix B11: pool dinamis per key rangkaian ('krl_emu', 'bandara_a', 'bandara_b', 'cc201_k3')
     let activeCollisionPairs = new Set();
 
     let platformPaxTorso = null, platformPaxHead = null;
@@ -1010,8 +959,8 @@
       running: false,
       routeKey: 'hijau',
       routeReversed: false,
-      selectedAirportStock: 'bandara_a',
-      activeRollingStock: 'krl_emu',
+      rollingStockKey: 'krl_emu',
+      selectedBandaraStock: 'bandara_a',
       route: null,
       spec: null,
       demandKey: 'pagi',
@@ -1060,56 +1009,7 @@
     let isDraggingCam = false, lastPointerX = 0, lastPointerY = 0;
 
     // =========================================================================
-    // RENDER MENU DINAMIS SEMUA JALUR KRL & PILIHAN RANGKAIAN BANDARA
-    // =========================================================================
-    function renderKRLMenuCards() {
-      const grid = document.getElementById('menu-krl-grid');
-      if (!grid) return;
-      const krlOrder = ['hijau', 'merah', 'biru', 'kuning', 'cokelat', 'pink', 'nambo'];
-      grid.innerHTML = krlOrder.map((rk) => {
-        const r = OSM_DATASET.routes[rk];
-        const stopCount = r.stations.filter((s) => s.service === 'stop').length;
-        const passCount = r.stations.filter((s) => s.service !== 'stop').length;
-        const stMeta = passCount > 0 ? `${r.stations.length} titik (${stopCount} berhenti)` : `${r.stations.length} stasiun`;
-        return `
-          <div class="rounded-2xl p-3 bg-gradient-to-br ${r.cardBorder} to-slate-900/90 border flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-md ${r.badgeClass} text-[10px] font-extrabold">${r.shortBadge}</span>
-                <span class="text-[10px] text-slate-300 font-mono-tech font-semibold">${stMeta}</span>
-              </div>
-              <div class="text-sm font-bold text-white mt-1.5 leading-snug">${r.menuSubtitle}</div>
-              <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${r.menuDesc}</p>
-            </div>
-            <button onclick="startGame('${rk}')" class="btn-3d mt-2.5 w-full py-2 rounded-xl ${r.btnClass} font-extrabold text-xs cursor-pointer">
-              ▶ Kemudikan ${r.name.split(' (')[0]}
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function setAirportStock(stockKey) {
-      state.selectedAirportStock = stockKey;
-      ['bandara_a', 'bandara_b'].forEach((k) => {
-        const btn = document.getElementById(`stock-${k}`);
-        if (!btn) return;
-        const active = k === stockKey;
-        btn.className = active
-          ? 'text-left p-2.5 rounded-xl border-2 border-orange-400 bg-slate-900/90 cursor-pointer transition'
-          : 'text-left p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 hover:bg-slate-900/90 cursor-pointer transition';
-        const pill = btn.querySelector('span:last-child');
-        if (pill) {
-          pill.textContent = active ? 'AKTIF' : 'PILIH';
-          pill.className = active
-            ? 'px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-300 text-[9px] font-bold'
-            : 'px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold';
-        }
-      });
-    }
-
-    // =========================================================================
-    // SISTEM AUDIO WEB AUDIO API
+    // SISTEM AUDIO WEB AUDIO API (SINTESIS REAL-TIME TANPA FILE EKSTERNAL)
     // =========================================================================
     const audio = {
       ctx: null, master: null,
@@ -1296,7 +1196,7 @@
     };
 
     // =========================================================================
-    // HELPER TEKSTUR PROSEDURAL (TANPA LOGO KAI RESMI)
+    // HELPER TEKSTUR PROSEDURAL (TANPA LOGO KAI RESMI — SIGNAGE GENERIK)
     // =========================================================================
     function makeSignTexture(title, bg, fg, w = 512, h = 128, sub = '', accent = null) {
       const c = document.createElement('canvas');
@@ -1315,12 +1215,12 @@
       ctx.fillStyle = fg;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = sub ? '800 40px Inter, sans-serif' : '800 48px Inter, sans-serif';
-      ctx.fillText(title, w / 2, sub ? h * 0.39 : h * 0.52);
+      ctx.font = sub ? '800 40px Inter, sans-serif' : '800 50px Inter, sans-serif';
+      ctx.fillText(title, w / 2, sub ? h * 0.39 : h * 0.52, w - 48);
       if (sub) {
         ctx.font = '600 21px Inter, sans-serif';
         ctx.fillStyle = '#e2e8f0';
-        ctx.fillText(sub, w / 2, h * 0.76);
+        ctx.fillText(sub, w / 2, h * 0.76, w - 48);
       }
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
@@ -1368,10 +1268,10 @@
 
         for (const st of route.stations) {
           const distDiff = Math.abs(d - st.dist);
-          if (st.elevated && distDiff < 380) {
-            const blend = Math.cos((distDiff / 380) * (Math.PI / 2));
+          if (st.elevated && distDiff < 340) {
+            const blend = Math.cos((distDiff / 340) * (Math.PI / 2));
             y += blend * 6.5;
-          } else if (distDiff < 140) {
+          } else if (distDiff < 130) {
             y = Math.round(y * 2) / 2;
           }
         }
@@ -1431,7 +1331,7 @@
     }
 
     // =========================================================================
-    // DUNIA 3D, REL, LAA, STASIUN MODULAR & LANDMARK (TERMASUK SOEKARNO-HATTA)
+    // PILAR 2 (TAHAP 3B + 4): DUNIA 3D, STASIUN STOP/PASS/INACTIVE & BANDARA SHIA
     // =========================================================================
     function buildWorld(route) {
       if (worldGroup) {
@@ -1491,7 +1391,7 @@
 
     function buildTrackMesh(route, latOffset, startD, endD) {
       const len = Math.max(20, endD - startD);
-      const segs = Math.floor(len / (len > 15000 ? 12 : 9));
+      const segs = Math.floor(len / 9);
       const bPos = [], bIdx = [], rLPos = [], rRPos = [], rIdx = [];
       const gaugeHalf = 0.56;
 
@@ -1536,7 +1436,7 @@
         worldGroup.add(new THREE.Mesh(g, rMat));
       });
 
-      const sp = len > 15000 ? 2.4 : 1.9;
+      const sp = 1.9;
       const cnt = Math.floor(len / sp);
       if (cnt <= 0) return;
       const sGeo = new THREE.BoxGeometry(2.1, 0.12, 0.24);
@@ -1568,7 +1468,7 @@
       branch.rotation.y = 0.22;
       grp.add(branch);
 
-      const signTex = makeSignTexture('CABANG NAMBO ↗', '#be123c', '#ffffff', 384, 96);
+      const signTex = makeSignTexture('CABANG NAMBO ↗', '#b45309', '#ffffff', 384, 96);
       const sign = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 0.14), new THREE.MeshBasicMaterial({ map: signTex }));
       sign.position.set(5.5, 3.4, 15);
       sign.rotation.y = Math.PI;
@@ -1583,7 +1483,8 @@
 
       const poleGeo = new THREE.CylinderGeometry(0.14, 0.18, 7.2, 6);
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.5 });
-      const beamGeo = new THREE.BoxGeometry(9.2, 0.16, 0.16);
+      const beamSpan = route.doubleTrack ? 9.2 : 5.4;
+      const beamGeo = new THREE.BoxGeometry(beamSpan, 0.16, 0.16);
 
       const polesL = new THREE.InstancedMesh(poleGeo, poleMat, cnt);
       const polesR = new THREE.InstancedMesh(poleGeo, poleMat, cnt);
@@ -1591,17 +1492,20 @@
       const dummy = new THREE.Object3D();
 
       const wMain = [], wUpper = [], wOpp = [];
+      const midLat = route.doubleTrack ? 2.3 : 0.4;
+      const halfSpan = route.doubleTrack ? 4.5 : 2.6;
+
       for (let i = 0; i < cnt; i++) {
         const d = startD + i * spacing + 14;
-        const fMid = getTrackFrame(d, 2.3);
+        const fMid = getTrackFrame(d, midLat);
 
-        const pL = fMid.pos.clone().addScaledVector(fMid.right, -4.5);
+        const pL = fMid.pos.clone().addScaledVector(fMid.right, -halfSpan);
         dummy.position.set(pL.x, pL.y + 3.5, pL.z);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         polesL.setMatrixAt(i, dummy.matrix);
 
-        const pR = fMid.pos.clone().addScaledVector(fMid.right, 4.5);
+        const pR = fMid.pos.clone().addScaledVector(fMid.right, halfSpan);
         dummy.position.set(pR.x, pR.y + 3.5, pR.z);
         dummy.updateMatrix();
         polesR.setMatrixAt(i, dummy.matrix);
@@ -1612,10 +1516,12 @@
         beams.setMatrixAt(i, dummy.matrix);
 
         const f0 = getTrackFrame(d, 0);
-        const f1 = getTrackFrame(d, 4.6);
         wMain.push(f0.pos.clone().add(new THREE.Vector3(0, 5.35, 0)));
         wUpper.push(f0.pos.clone().add(new THREE.Vector3(0, 6.25, 0)));
-        wOpp.push(f1.pos.clone().add(new THREE.Vector3(0, 5.35, 0)));
+        if (route.doubleTrack) {
+          const f1 = getTrackFrame(d, 4.6);
+          wOpp.push(f1.pos.clone().add(new THREE.Vector3(0, 5.35, 0)));
+        }
       }
       worldGroup.add(polesL, polesR, beams);
 
@@ -1650,7 +1556,7 @@
     }
 
     // =========================================================================
-    // MODULAR STATION KIT + LANDMARK (TAHAP 3B: service pass/inactive + TAHAP 4: ATAP BAJA SOETTA)
+    // MODULAR STATION KIT (STOP / PASS / INACTIVE) + LANDMARK TERMASUK SOEKARNO-HATTA
     // =========================================================================
     function buildStationModularAndLandmark(st, route, stIdx) {
       const f = getTrackFrame(st.dist, 0);
@@ -1658,15 +1564,18 @@
       grp.position.copy(f.pos);
       grp.lookAt(f.pos.clone().add(f.tan));
 
+      const svc = st.service || 'stop';
+      const isInactive = svc === 'inactive';
+      const isPass = svc === 'pass';
       const isKRL = route.electrified;
-      const isStop = st.service === 'stop';
-      const isInactive = st.service === 'inactive';
       const platH = isKRL ? 1.05 : 0.72;
-      const platLen = 108;
+      const platLen = st.landmark === 'soekarno_hatta' ? 116 : 108;
 
+      // 1. Modul Peron Utama (+X = Kiri Masinis)
+      const platColor = isInactive ? 0x64748b : (st.landmark === 'soekarno_hatta' ? 0xe2e8f0 : 0xd1d5db);
       const plat = new THREE.Mesh(
         new THREE.BoxGeometry(4.4, platH, platLen),
-        new THREE.MeshLambertMaterial({ color: isInactive ? 0x64748b : 0xd1d5db })
+        new THREE.MeshLambertMaterial({ color: platColor })
       );
       plat.position.set(3.8, platH / 2, -32);
       grp.add(plat);
@@ -1678,10 +1587,12 @@
       safeLine.position.set(1.72, platH / 2 + 0.01, -32);
       grp.add(safeLine);
 
-      // Kanopi standar (kecuali Soekarno-Hatta yang memakai atap rangka baja melengkung penuh)
+      // 2. Modul Atap Kanopi Standar (dilewati jika landmark punya atap baja lengkung khusus Soekarno-Hatta)
       const pillarMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
       if (st.landmark !== 'soekarno_hatta') {
-        const canopyColor = isInactive ? 0x475569 : (st.landmark === 'manggarai' ? 0xf8fafc : (isKRL ? route.lineHex : 0xd97706));
+        const canopyColor = isInactive
+          ? 0x475569
+          : (st.landmark === 'manggarai' ? 0xf8fafc : (isKRL ? route.lineHex : 0xd97706));
         const roof = new THREE.Mesh(
           new THREE.BoxGeometry(5.1, 0.24, 78),
           new THREE.MeshLambertMaterial({ color: canopyColor })
@@ -1689,7 +1600,7 @@
         roof.position.set(4.1, 4.45, -30);
         grp.add(roof);
 
-        const lampMat = new THREE.MeshBasicMaterial({ color: isInactive ? 0x334155 : 0xfef9c3 });
+        const lampMat = new THREE.MeshBasicMaterial({ color: isInactive ? 0x475569 : 0xfef9c3 });
         for (let z = -64; z <= 6; z += 14) {
           const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.6, 6), pillarMat);
           pil.position.set(4.4, platH + 1.75, z);
@@ -1700,22 +1611,25 @@
         }
       }
 
-      // E-Gate Gerbang Tiket
-      const gateHall = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 3.4, 16),
-        new THREE.MeshLambertMaterial({ color: isInactive ? 0x94a3b8 : 0xe2e8f0 })
-      );
-      gateHall.position.set(7.4, 1.7, -28);
-      grp.add(gateHall);
+      // 3. Modul E-Gate Gerbang Tiket
+      if (!isInactive) {
+        const gateHall = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 3.4, 16),
+          new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+        );
+        gateHall.position.set(7.4, 1.7, -28);
+        grp.add(gateHall);
 
-      const eGateMat = new THREE.MeshLambertMaterial({ color: isInactive ? 0x475569 : 0x0284c7 });
-      for (let g = -3; g <= 3; g++) {
-        const turnstile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.22), eGateMat);
-        turnstile.position.set(5.9, platH + 0.5, -28 + g * 1.4);
-        grp.add(turnstile);
+        const eGateMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+        for (let g = -3; g <= 3; g++) {
+          const turnstile = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.22), eGateMat);
+          turnstile.position.set(5.9, platH + 0.5, -28 + g * 1.4);
+          grp.add(turnstile);
+        }
       }
 
-      if (st.hub || st.importance >= 1.4) {
+      // 4. Modul JPO / Skybridge (kecuali Soekarno-Hatta agar tidak menabrak lengkungan baja)
+      if ((st.hub || st.importance >= 1.4) && st.landmark !== 'soekarno_hatta') {
         const jpoSpan = route.doubleTrack ? 15.5 : 12.5;
         const jpo = new THREE.Mesh(
           new THREE.BoxGeometry(jpoSpan, 2.3, 4.2),
@@ -1740,6 +1654,7 @@
         grp.add(stair);
       }
 
+      // 5. Viaduct Beton untuk Stasiun Layang
       if (st.elevated) {
         const deck = new THREE.Mesh(
           new THREE.BoxGeometry(16, 1.4, 160),
@@ -1754,33 +1669,35 @@
         }
       }
 
-      // Papan Nama Stasiun (menampilkan status TIDAK BERHENTI / TIDAK AKTIF jika pass/inactive)
-      const signBg = isInactive ? '#334155' : (!isStop ? '#991b1b' : (st.hub ? '#0f172a' : (isKRL ? '#0369a1' : '#9a3412')));
-      const subTxt = isInactive
-        ? 'STASIUN TIDAK AKTIF (LEWAT)'
-        : (!isStop ? 'TIDAK BERHENTI (LEWAT LANGSUNG)'
-          : (st.hub === 'RANGKASBITUNG'
-            ? 'HUB TRANSIT KRL ↔ LOKAL MERAK'
-            : (route.id === 'bandara' ? 'COMMUTER LINE BANDARA'
-              : (st.hub ? 'STASIUN TRANSIT COMMUTER' : (isKRL ? 'COMMUTER LINE JABODETABEK' : 'LINTAS LOKAL MERAK')))));
-      const accentCol = isInactive ? '#94a3b8' : (!isStop ? '#ef4444' : (route.id === 'bandara' ? '#f97316' : (isKRL ? '#10b981' : '#f97316')));
-      const signTex = makeSignTexture(`ST. ${st.name.toUpperCase()}`, signBg, '#ffffff', 512, 128, subTxt, accentCol);
-      const signFront = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.1, 0.16), new THREE.MeshBasicMaterial({ map: signTex }));
+      // 6. Papan Nama Stasiun Generik (Menampilkan Status Stop / Tidak Berhenti / Tidak Aktif)
+      const signBg = isInactive
+        ? '#334155'
+        : (isPass ? '#7f1d1d' : (route.id === 'bandara' ? '#0f172a' : (st.hub ? '#0f172a' : (isKRL ? '#0369a1' : '#9a3412'))));
+      let subTxt = isKRL ? 'COMMUTER LINE JABODETABEK' : 'LINTAS LOKAL MERAK';
+      if (isInactive) subTxt = 'STASIUN TIDAK AKTIF • LANGSUNG';
+      else if (isPass) subTxt = 'TIDAK BERHENTI • MELINTAS LANGSUNG';
+      else if (route.id === 'bandara') subTxt = 'EKSPRES BANDARA SOEKARNO-HATTA';
+      else if (st.hub === 'RANGKASBITUNG') subTxt = 'HUB TRANSIT KRL ↔ LOKAL MERAK';
+      else if (st.hub) subTxt = 'STASIUN TRANSIT INTEGRASI';
+
+      const signAcc = isInactive ? '#64748b' : (isPass ? '#ef4444' : (route.id === 'bandara' ? '#06b6d4' : (isKRL ? '#10b981' : '#f97316')));
+      const signTex = makeSignTexture(`ST. ${st.name.toUpperCase()}`, signBg, '#ffffff', 512, 128, subTxt, signAcc);
+      const signFront = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 0.16), new THREE.MeshBasicMaterial({ map: signTex }));
       signFront.position.set(3.8, 3.65, 9);
       signFront.rotation.y = Math.PI;
       grp.add(signFront);
 
-      const signSide = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.0, 0.14), new THREE.MeshBasicMaterial({ map: signTex }));
+      const signSide = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.0, 0.14), new THREE.MeshBasicMaterial({ map: signTex }));
       signSide.position.set(5.4, 3.25, -24);
       signSide.rotation.y = -Math.PI / 2;
       grp.add(signSide);
 
-      // Marka STOP & Zona Hijau HANYA untuk stasiun yang berhenti (service === 'stop')
-      if (isStop) {
-        const stopPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.3, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-        stopPost.position.set(1.9, 1.65, 0);
-        grp.add(stopPost);
+      // 7. Marka STOP (Hanya untuk service === 'stop'; Pass/Inactive menampilkan papan LANGSUNG/NONAKTIF tanpa zona hijau)
+      const stopPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.3, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      stopPost.position.set(1.9, 1.65, 0);
+      grp.add(stopPost);
 
+      if (svc === 'stop') {
         const stopTex = makeSignTexture('STOP', '#16a34a', '#ffffff', 256, 128);
         const stopBoard = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.58, 0.1), new THREE.MeshBasicMaterial({ map: stopTex }));
         stopBoard.position.set(1.9, 2.7, 0);
@@ -1796,68 +1713,18 @@
           glow.position.set(0, 0.21, -8);
           grp.add(glow);
         }
+      } else {
+        const passLabel = isInactive ? 'NONAKTIF' : 'LANGSUNG';
+        const passBg = isInactive ? '#475569' : '#dc2626';
+        const passTex = makeSignTexture(passLabel, passBg, '#ffffff', 256, 128);
+        const passBoard = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.58, 0.1), new THREE.MeshBasicMaterial({ map: passTex }));
+        passBoard.position.set(1.9, 2.7, 0);
+        passBoard.rotation.y = Math.PI;
+        grp.add(passBoard);
       }
 
-      // LANDMARK IKONIK (termasuk TAHAP 4: Atap Rangka Baja Melengkung St. Soekarno-Hatta)
-      if (st.landmark === 'soekarno_hatta') {
-        const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
-        const skinMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide });
-        const stripLightMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
-
-        // Peron seberang & lantai mengkilap stasiun bandara
-        const oppPlat = new THREE.Mesh(new THREE.BoxGeometry(4.4, platH, platLen), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-        oppPlat.position.set(-8.6, platH / 2, -32);
-        grp.add(oppPlat);
-
-        // Atap melengkung utama (barrel vault membentang melintasi 2 rel & 2 peron)
-        const vault = new THREE.Mesh(
-          new THREE.CylinderGeometry(11.4, 11.4, 108, 20, 1, true, 0, Math.PI),
-          skinMat
-        );
-        vault.rotation.z = Math.PI / 2;
-        vault.rotation.y = Math.PI / 2;
-        vault.scale.set(1, 0.44, 1);
-        vault.position.set(-2.3, 4.8, -32);
-        grp.add(vault);
-
-        // Rangka rusuk baja melengkung (arch ribs) + tiang penopang diagonal V-truss seperti foto
-        const ribGeo = new THREE.TorusGeometry(11.1, 0.15, 6, 22, Math.PI);
-        for (let zR = -82; zR <= 18; zR += 10) {
-          const rib = new THREE.Mesh(ribGeo, steelMat);
-          rib.scale.set(1, 0.44, 1);
-          rib.position.set(-2.3, 4.7, zR);
-          grp.add(rib);
-
-          // Kolom vertikal & brasing diagonal kiri-kanan
-          [-12.2, 7.6].forEach((xCol) => {
-            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.2, 8), steelMat);
-            col.position.set(xCol, 3.1, zR);
-            grp.add(col);
-
-            const strut1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.8, 6), steelMat);
-            strut1.position.set(xCol + (xCol > 0 ? -1.4 : 1.4), 5.6, zR);
-            strut1.rotation.z = xCol > 0 ? 0.58 : -0.58;
-            grp.add(strut1);
-          });
-        }
-
-        // Gording memanjang & lampu LED pita di bawah lengkungan atap
-        [-7.8, -2.3, 3.2].forEach((xP, idx) => {
-          const yP = idx === 1 ? 9.4 : 8.4;
-          const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 108), steelMat);
-          purlin.position.set(xP, yP, -32);
-          grp.add(purlin);
-
-          const led = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 102), stripLightMat);
-          led.position.set(xP, yP - 0.16, -32);
-          grp.add(led);
-        });
-
-        // Buffer stop terminus di ujung rel
-        const buffer = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.3, 0.9), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
-        buffer.position.set(0, 0.8, 16);
-        grp.add(buffer);
-      } else if (st.landmark === 'jakarta_kota') {
+      // 8. SENTUHAN LANDMARK IKONIK (+ TAHAP 4: ATAP RANGKA BAJA MELENGKUNG SOEKARNO-HATTA)
+      if (st.landmark === 'jakarta_kota') {
         const hallMat = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
         const facade = new THREE.Mesh(new THREE.BoxGeometry(22, 13.5, 4.5), hallMat);
         facade.position.set(-1.5, 6.75, -86);
@@ -1942,12 +1809,123 @@
           boom.position.set(xC, 24, 140);
           grp.add(boom);
         });
+      } else if (st.landmark === 'soekarno_hatta') {
+        // TAHAP 4: Stasiun Bandara Soekarno-Hatta dengan Atap Rangka Baja Melengkung (Space-Frame Arch Roof)
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32 });
+        const roofShellMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+        const centerX = -2.3; // Membentang simetris di atas peron kiri (+3.8), rel utama (0), rel lawan (-4.6), & peron kanan (-8.4)
+        const spanRadius = 9.4;
+        const archBaseY = 4.35;
+        const canopyLen = 104;
+
+        // Peron seberang granit + garis kuning taktil
+        const oppPlat = new THREE.Mesh(new THREE.BoxGeometry(4.4, platH, platLen), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+        oppPlat.position.set(-8.4, platH / 2, -32);
+        grp.add(oppPlat);
+        const oppYellow = new THREE.Mesh(new THREE.BoxGeometry(0.18, platH + 0.02, platLen), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+        oppYellow.position.set(-6.32, platH / 2 + 0.01, -32);
+        grp.add(oppYellow);
+
+        // Penutup kanopi lengkung utama (kulit luar putih terang seperti foto St. Bandara)
+        const curvedShell = new THREE.Mesh(
+          new THREE.CylinderGeometry(spanRadius + 0.25, spanRadius + 0.25, canopyLen, 20, 1, true, 0, Math.PI),
+          roofShellMat
+        );
+        curvedShell.rotation.z = Math.PI / 2;
+        curvedShell.rotation.y = Math.PI / 2;
+        curvedShell.position.set(centerX, archBaseY, -32);
+        grp.add(curvedShell);
+
+        // Busur pipa baja melengkung (Arch Ribs) + Kolom Y + Batang Diagonal V-Truss
+        const archGeo = new THREE.TorusGeometry(spanRadius, 0.14, 8, 22, Math.PI);
+        const colGeo = new THREE.CylinderGeometry(0.17, 0.20, 3.6, 8);
+        const braceGeo = new THREE.CylinderGeometry(0.07, 0.07, 6.8, 6);
+
+        for (let z = -80; z <= 16; z += 8) {
+          // Busur utama melengkung di bidang X-Y
+          const arch = new THREE.Mesh(archGeo, steelMat);
+          arch.position.set(centerX, archBaseY, z);
+          grp.add(arch);
+
+          // Busur sekunder lapis dalam (truss chord bawah)
+          const innerArch = new THREE.Mesh(new THREE.TorusGeometry(spanRadius - 0.65, 0.09, 6, 20, Math.PI), steelMat);
+          innerArch.position.set(centerX, archBaseY - 0.15, z);
+          grp.add(innerArch);
+
+          // Batang web penghubung busur luar & dalam sepanjang lengkungan
+          for (let a = 1; a <= 5; a++) {
+            const ang = (a / 6) * Math.PI;
+            const wx = centerX + Math.cos(ang) * (spanRadius - 0.32);
+            const wy = archBaseY + Math.sin(ang) * (spanRadius - 0.32);
+            const web = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 5), steelMat);
+            web.position.set(wx, wy, z);
+            web.rotation.z = ang - Math.PI / 2;
+            grp.add(web);
+          }
+
+          // Kolom baja penopang + cabang Y di peron kiri & kanan (setiap 16m)
+          if ((z + 80) % 16 === 0) {
+            [centerX + spanRadius - 0.4, centerX - spanRadius + 0.4].forEach((xCol, sIdx) => {
+              const col = new THREE.Mesh(colGeo, steelMat);
+              col.position.set(xCol, platH + 1.65, z);
+              grp.add(col);
+
+              // Lengan cabang Y miring ke depan & belakang
+              [-1, 1].forEach((dz) => {
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.3, 6), steelMat);
+                arm.position.set(xCol + (sIdx === 0 ? -0.35 : 0.35), platH + 3.15, z + dz * 0.9);
+                arm.rotation.x = dz * 0.42;
+                arm.rotation.z = sIdx === 0 ? 0.25 : -0.25;
+                grp.add(arm);
+              });
+            });
+
+            // Diagonal silang rangka baja (X/V-bracing) antar-busur di langit-langit
+            if (z < 12) {
+              [-0.65, 0, 0.65].forEach((angOff) => {
+                const ang = Math.PI / 2 + angOff;
+                const bx = centerX + Math.cos(ang) * (spanRadius - 0.35);
+                const by = archBaseY + Math.sin(ang) * (spanRadius - 0.35);
+                const br1 = new THREE.Mesh(braceGeo, steelMat);
+                br1.position.set(bx, by, z + 4);
+                br1.rotation.x = Math.PI / 2;
+                br1.rotation.z = 0.48;
+                grp.add(br1);
+              });
+            }
+          }
+        }
+
+        // Gording baja memanjang (longitudinal purlins) + lampu strip modern
+        for (let p = 1; p <= 5; p++) {
+          const ang = (p / 6) * Math.PI;
+          const px = centerX + Math.cos(ang) * (spanRadius - 0.12);
+          const py = archBaseY + Math.sin(ang) * (spanRadius - 0.12);
+          const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, canopyLen), steelMat);
+          purlin.position.set(px, py, -32);
+          grp.add(purlin);
+        }
+
+        // Buffer stop terminal Bandara + papan transfer Skytrain
+        if (st.isTerminal) {
+          [0, -4.6].forEach((xBuf) => {
+            const buf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.35, 0.85), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+            buf.position.set(xBuf, 0.78, 16);
+            grp.add(buf);
+          });
+        }
+
+        const shiaBannerTex = makeSignTexture('✈️ BANDARA SOEKARNO-HATTA • SKYTRAIN TERMINAL 1/2/3', '#0f172a', '#38bdf8', 512, 96, 'INTEGRATED AIRPORT RAILINK STATION', '#f97316');
+        const shiaBanner = new THREE.Mesh(new THREE.BoxGeometry(11.2, 1.45, 0.18), new THREE.MeshBasicMaterial({ map: shiaBannerTex }));
+        shiaBanner.position.set(centerX, 8.6, -16);
+        shiaBanner.rotation.y = Math.PI;
+        grp.add(shiaBanner);
       }
 
       worldGroup.add(grp);
 
-      // Penumpang hanya muncul di stasiun yang berhenti (service === 'stop')
-      if (!isStop) return;
+      // Hanya bangkitkan penumpang peron di stasiun berstatus 'stop'
+      if (svc !== 'stop') return;
 
       const imp = st.importance || 1;
       const maxBoardSlots = Math.min(36, Math.max(8, Math.round(12 * imp * 1.6)));
@@ -2006,7 +1984,7 @@
     }
 
     // =========================================================================
-    // BLOK SINYAL 3-ASPEK, PJL & SCENERY
+    // BLOK SINYAL 3-ASPEK & PJL
     // =========================================================================
     function buildBlockSignals(route) {
       const blockSize = 680;
@@ -2099,11 +2077,11 @@
       const dummy = new THREE.Object3D();
       const isUrban = route.sceneryStyle.startsWith('urban');
       const isRural = route.sceneryStyle === 'rural_banten';
-      const scaleLen = Math.min(2.2, Math.max(0.7, route.length / 9000));
+      const scaleLen = THREE.MathUtils.clamp(route.length / 8500, 0.5, 1.9);
 
       const treeCnt = Math.round((isRural ? 620 : 380) * scaleLen);
       const houseCnt = Math.round((isRural ? 140 : 280) * scaleLen);
-      const towerCnt = Math.round((isUrban ? 75 : (isRural ? 10 : 30)) * scaleLen);
+      const towerCnt = Math.round((isUrban ? 75 : (isRural ? 10 : 34)) * scaleLen);
 
       const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.26, 0.4, 3.6, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), treeCnt);
       const leaves = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.3, 0), new THREE.MeshLambertMaterial({ color: isRural ? 0x3b7d31 : 0x2d6a3e }), treeCnt);
@@ -2178,7 +2156,7 @@
     }
 
     // =========================================================================
-    // PENUMPANG INSTANCEDMESH
+    // KERUMUNAN PENUMPANG INSTANCEDMESH (NAIK & TURUN LIVE)
     // =========================================================================
     function buildPlatformPassengersInstanced(route) {
       const count = platformPaxData.length;
@@ -2300,7 +2278,11 @@
     }
 
     // =========================================================================
-    // MODEL KERETA 3D GENERIK: KRL 205, BANDARA TIPE A, BANDARA TIPE B, CC 201 + K3
+    // PILAR 3 (TAHAP 3 + TAHAP 4): MODEL KERETA 3D GENERIK
+    // - EMU 205 KRL
+    // - Bandara Tipe A (Putih, Strip Oranye, Skirt Merah, Kopel Terlihat)
+    // - Bandara Tipe B (Putih, Muka Abu-Biru, Strip Tepi Oranye, Skirt Abu Gelap)
+    // - CC 201 + 4 K3
     // =========================================================================
     function buildKRLCar(carIdx, totalCars, registerDoors = false) {
       const car = new THREE.Group();
@@ -2402,177 +2384,302 @@
       return car;
     }
 
-    // TAHAP 4: MODEL KERETA BANDARA TIPE A & TIPE B (LIVERY GENERIK, TANPA LOGO KAI)
-    function buildAirportCar(variant, carIdx, totalCars, registerDoors = false) {
+    // TAHAP 4 — RANGKAIAN BANDARA TIPE A (Putih, Strip Oranye, Skirt Depan Merah, Kopel Terlihat, Livery Generik)
+    function buildBandaraCarA(carIdx, totalCars, registerDoors = false) {
       const car = new THREE.Group();
       const len = 18.4, w = 2.84, h = 3.28;
       const isFront = carIdx === 0;
       const isBack = carIdx === totalCars - 1;
       const hasPanto = carIdx === 1 || (totalCars > 3 && carIdx === 2);
-      const isTypeA = variant === 'bandara_a';
 
-      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.22, roughness: 0.34 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.16 });
       const orangeMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
-      const slateBlueMat = new THREE.MeshStandardMaterial({ color: 0x3b5266, metalness: 0.35, roughness: 0.42 });
-      const darkGreyMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-      const redSkirtMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
-      const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.16, transparent: true, opacity: 0.80 });
-      const doorMat = new THREE.MeshStandardMaterial({ color: isTypeA ? 0x1e3a5f : 0xe2e8f0, metalness: 0.3, roughness: 0.35 });
+      const navyMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
+      const redSkirtMat = new THREE.MeshLambertMaterial({ color: 0xef233c });
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 });
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.15, transparent: true, opacity: 0.78 });
 
-      // Bodi putih utama
+      // Bodi putih aerodinamis bersih
       const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), whiteMat);
       body.position.y = 2.3;
       car.add(body);
 
-      const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(w - 0.2, 0.26, len - 0.15),
-        new THREE.MeshLambertMaterial({ color: isTypeA ? 0xdbe2ea : 0x475569 })
-      );
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, 0.24, len - 0.2), new THREE.MeshLambertMaterial({ color: 0xdbe4ee }));
       roof.position.y = 4.02;
       car.add(roof);
 
-      // AC atap & pantograf LAA
-      const acMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
-      [-5.0, 0, 5.0].forEach((zA) => {
-        const ac = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 2.2), acMat);
-        ac.position.set(0, 4.24, zA);
+      [-4.8, 4.8].forEach((zA) => {
+        const ac = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.28, 2.5), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+        ac.position.set(0, 4.22, zA);
         car.add(ac);
       });
 
-      if (hasPanto) {
-        const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-        const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a1.position.set(0, 4.48, -3.3); a1.rotation.x = 0.55;
-        const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a2.position.set(0, 4.98, -3.05); a2.rotation.x = -0.55;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.22), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
-        shoe.position.set(0, 5.36, -2.8);
-        car.add(a1, a2, shoe);
-      }
-
-      // Livery samping khas Tipe A vs Tipe B
+      // Strip samping oranye + pita jendela abu-biru & pintu biru tua (2 pintu eksekutif per sisi)
       [-1, 1].forEach((side) => {
         const xS = side * (w / 2 + 0.015);
-        if (isTypeA) {
-          // Tipe A: pita biru gelap jendela + strip oranye bawah
-          const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.25, len - 1.4), slateBlueMat);
-          band.position.set(xS, 2.75, 0);
-          car.add(band);
+        const oStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, len + 0.02), orangeMat);
+        oStripe.position.set(xS, 1.56, 0);
+        car.add(oStripe);
 
-          const oStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, len - 0.4), orangeMat);
-          oStripe.position.set(xS, 1.62, 0);
-          car.add(oStripe);
-        } else {
-          // Tipe B: bodi putih bersih dengan strip oranye tepi atas & aksen abu-biru
-          const topOrange = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, len - 0.3), orangeMat);
-          topOrange.position.set(xS, 3.68, 0);
-          car.add(topOrange);
+        const bTrim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, len + 0.02), navyMat);
+        bTrim.position.set(xS, 1.37, 0);
+        car.add(bTrim);
 
-          const lowGrey = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, len - 0.4), slateBlueMat);
-          lowGrey.position.set(xS, 1.48, 0);
-          car.add(lowGrey);
-        }
-
-        // 2 pintu geser per sisi (kereta bandara)
-        [-5.2, 5.2].forEach((zD) => {
-          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.15, 1.3), doorMat);
-          door.position.set(side * (w / 2 + 0.025), 2.12, zD);
+        [-5.6, 5.6].forEach((zD) => {
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.18, 1.18), navyMat);
+          door.position.set(side * (w / 2 + 0.02), 2.14, zD);
           door.userData = { baseZ: zD, slideDir: 1, side };
           car.add(door);
           if (registerDoors) trainDoorMeshes.push(door);
         });
 
-        [-7.8, -2.2, 0, 2.2, 7.8].forEach((zW) => {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.02, 1.85), winMat);
-          win.position.set(xS + side * 0.01, 2.74, zW);
+        [-2.7, 0, 2.7].forEach((zW) => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.02, 2.15), winMat);
+          win.position.set(side * (w / 2 + 0.012), 2.72, zW);
           car.add(win);
         });
       });
 
-      const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.55, len - 1.2), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+      const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.42, 0.55, len - 1.4), darkMetalMat);
       under.position.y = 0.62;
       car.add(under);
 
-      // Muka Depan & Belakang (Tipe A: skirt merah + kopel terlihat; Tipe B: bingkai abu-biru + strip oranye tepi + skirt abu gelap)
-      if (isFront || isBack) {
-        const zF = isFront ? len / 2 + 0.02 : -(len / 2 + 0.02);
-        const dir = isFront ? 1 : -1;
+      if (hasPanto) {
+        const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a1.position.set(0, 4.45, -3.2); a1.rotation.x = 0.55;
+        const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a2.position.set(0, 4.95, -2.95); a2.rotation.x = -0.55;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.22), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+        shoe.position.set(0, 5.33, -2.7);
+        car.add(a1, a2, shoe);
+      }
 
-        // Kaca depan besar
-        const windshield = new THREE.Mesh(new THREE.BoxGeometry(w - 0.56, 1.36, 0.1), winMat);
-        windshield.position.set(0, 2.98, zF + dir * 0.03);
+      // Wajah kabin Tipe A sesuai foto kiri: hidung putih miring, lampu atas kembar, strip pipi oranye, skirt depan merah & kopel menonjol
+      if (isFront || isBack) {
+        const dir = isFront ? 1 : -1;
+        const zF = dir * (len / 2 + 0.02);
+
+        // Hidung miring putih aerodinamis
+        const noseLower = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, 1.38, 0.52), whiteMat);
+        noseLower.position.set(0, 1.62, zF + dir * 0.22);
+        car.add(noseLower);
+
+        const noseUpper = new THREE.Mesh(new THREE.BoxGeometry(w - 0.10, 1.62, 0.28), whiteMat);
+        noseUpper.position.set(0, 3.05, zF + dir * 0.08);
+        noseUpper.rotation.x = dir * -0.14;
+        car.add(noseUpper);
+
+        // Kaca kabin lebar berbingkai gelap + jendela samping kabin miring
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(w - 0.42, 1.16, 0.12), winMat);
+        windshield.position.set(0, 2.98, zF + dir * 0.22);
+        windshield.rotation.x = dir * -0.14;
         car.add(windshield);
 
-        // Papan nama generik (bukan logo KAI)
-        const plateTex = makeSignTexture(isTypeA ? 'BANDARA A' : 'BANDARA B', '#f8fafc', '#1e3a8a', 512, 128, 'AIRPORT EXPRESS');
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.46, 0.06), new THREE.MeshBasicMaterial({ map: plateTex }));
-        plate.position.set(0, 1.85, zF + dir * 0.05);
-        if (!isFront) plate.rotation.y = Math.PI;
-        car.add(plate);
-
-        if (isTypeA) {
-          // Lampu ganda atas (khas foto kiri)
-          [-0.22, 0.22].forEach((xTop) => {
-            const topL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 8), new THREE.MeshBasicMaterial({ color: isFront ? 0xfef08a : 0xef4444 }));
-            topL.rotation.x = Math.PI / 2;
-            topL.position.set(xTop, 3.84, zF + dir * 0.05);
-            car.add(topL);
-          });
-          // Skirt depan MERAH
-          const redSkirt = new THREE.Mesh(new THREE.BoxGeometry(w - 0.18, 0.62, 0.48), redSkirtMat);
-          redSkirt.position.set(0, 0.72, zF + dir * 0.14);
-          car.add(redSkirt);
-        } else {
-          // Tipe B: Bingkai sisi depan & atas ABU-BIRU + strip ORANYE di tepi samping
-          const topCollar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.46, 0.26), slateBlueMat);
-          topCollar.position.set(0, 3.82, zF - dir * 0.02);
-          car.add(topCollar);
-
-          [-1, 1].forEach((s) => {
-            const sideCollar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.1, 0.22), slateBlueMat);
-            sideCollar.position.set(s * (w / 2 - 0.06), 2.35, zF);
-            car.add(sideCollar);
-
-            const edgeOrange = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.85, 0.14), orangeMat);
-            edgeOrange.position.set(s * (w / 2 + 0.03), 2.25, zF + dir * 0.02);
-            car.add(edgeOrange);
-          });
-
-          // Display LED oranye di atas kaca
-          const ledBox = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.08), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
-          ledBox.position.set(0, 3.56, zF + dir * 0.09);
-          car.add(ledBox);
-
-          // Skirt depan ABU GELAP
-          const darkSkirt = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.56, 0.44), darkGreyMat);
-          darkSkirt.position.set(0, 0.68, zF + dir * 0.12);
-          car.add(darkSkirt);
-        }
-
-        // Lampu utama bawah kiri-kanan
-        const hlCol = isFront ? 0xfef9c3 : 0xef4444;
-        [-1.02, 1.02].forEach((xL) => {
-          const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 8), new THREE.MeshBasicMaterial({ color: hlCol }));
-          hl.rotation.x = Math.PI / 2;
-          hl.position.set(xL, 1.72, zF + dir * 0.06);
-          car.add(hl);
+        // Rumah lampu kabin atas kembar (di dahi atas kaca seperti foto kiri)
+        const topPod = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.26), darkMetalMat);
+        topPod.position.set(0, 3.74, zF + dir * 0.15);
+        car.add(topPod);
+        [-0.14, 0.14].forEach((xTL) => {
+          const tl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: isFront ? 0xffffff : 0xef4444 }));
+          tl.position.set(xTL, 3.74, zF + dir * 0.27);
+          car.add(tl);
         });
 
-        // Kopel (Coupler) terlihat menonjol di tengah bawah
-        const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.68), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.4 }));
-        coupler.position.set(0, 1.04, zF + dir * 0.32);
-        car.add(coupler);
+        // Strip oranye di pipi kiri-kanan bawah hidung putih
+        [-1, 1].forEach((s) => {
+          const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.56), orangeMat);
+          cheek.position.set(s * (w / 2 - 0.29), 1.42, zF + dir * 0.23);
+          car.add(cheek);
+        });
+
+        // Badge generik bersih (tanpa logo KAI mentah)
+        const badgeTex = makeSignTexture('BANDARA', '#f8fafc', '#1e3a8a', 256, 96, 'AIRPORT EXPRESS', '#f97316');
+        const frontBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.36), new THREE.MeshBasicMaterial({ map: badgeTex }));
+        frontBadge.position.set(0, 1.78, zF + dir * 0.49);
+        if (!isFront) frontBadge.rotation.y = Math.PI;
+        car.add(frontBadge);
+
+        // Lampu utama sipit hitam di kiri-kanan bawah
+        const hlCol = isFront ? 0xfef08a : 0xef4444;
+        [-0.88, 0.88].forEach((xL) => {
+          const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.10), darkMetalMat);
+          bezel.position.set(xL, 1.72, zF + dir * 0.47);
+          bezel.rotation.z = xL < 0 ? -0.15 : 0.15;
+          car.add(bezel);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: hlCol }));
+          bulb.position.set(xL, 1.72, zF + dir * 0.52);
+          car.add(bulb);
+        });
+
+        // Skirt depan MERAH menyala terbelah tengah + rongga kopel
+        [-0.86, 0.86].forEach((xSk) => {
+          const skirtWing = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.62, 0.58), redSkirtMat);
+          skirtWing.position.set(xSk, 0.62, zF + dir * 0.26);
+          car.add(skirtWing);
+        });
+        const skirtLip = new THREE.Mesh(new THREE.BoxGeometry(w - 0.24, 0.16, 0.62), redSkirtMat);
+        skirtLip.position.set(0, 0.34, zF + dir * 0.28);
+        car.add(skirtLip);
+
+        // Kopel (Coupler) mekanik hitam menonjol jelas di tengah rongga skirt merah
+        const couplerBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.42), darkMetalMat);
+        couplerBox.position.set(0, 0.72, zF + dir * 0.28);
+        car.add(couplerBox);
+        const couplerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.55, 8), darkMetalMat);
+        couplerShaft.rotation.x = Math.PI / 2;
+        couplerShaft.position.set(0, 0.68, zF + dir * 0.52);
+        car.add(couplerShaft);
+        const couplerHead = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.26), darkMetalMat);
+        couplerHead.position.set(0, 0.68, zF + dir * 0.76);
+        car.add(couplerHead);
       }
 
       return car;
     }
 
-    function buildAirportModel(variant = 'bandara_a', cars = 4) {
-      const g = new THREE.Group();
-      for (let i = 0; i < cars; i++) {
-        const c = buildAirportCar(variant, i, cars, false);
-        c.position.z = -i * 19.3;
-        g.add(c);
+    // TAHAP 4 — RANGKAIAN BANDARA TIPE B (Putih, Sisi Depan Abu-Biru, Strip Oranye Tepi Samping, Skirt Abu Gelap)
+    function buildBandaraCarB(carIdx, totalCars, registerDoors = false) {
+      const car = new THREE.Group();
+      const len = 18.4, w = 2.84, h = 3.28;
+      const isFront = carIdx === 0;
+      const isBack = carIdx === totalCars - 1;
+      const hasPanto = carIdx === 1 || (totalCars > 3 && carIdx === 2);
+
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34, metalness: 0.16 });
+      const blueGreyMat = new THREE.MeshStandardMaterial({ color: 0x3b4d5e, roughness: 0.42, metalness: 0.28 });
+      const darkSkirtMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.3 });
+      const orangeMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+      const couplerMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.35 });
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.16, transparent: true, opacity: 0.78 });
+
+      // Bodi utama putih bersih
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), whiteMat);
+      body.position.y = 2.3;
+      car.add(body);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 0.18, 0.26, len - 0.16), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+      roof.position.y = 4.02;
+      car.add(roof);
+
+      [-4.6, 0, 4.6].forEach((zA) => {
+        const ac = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.30, 2.2), new THREE.MeshLambertMaterial({ color: 0xd1d5db }));
+        ac.position.set(0, 4.22, zA);
+        car.add(ac);
+      });
+
+      // Sisi bodi: strip oranye tepi bawah + pintu putih-abu & jendela lebar
+      [-1, 1].forEach((side) => {
+        const xS = side * (w / 2 + 0.015);
+        const sideOrange = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.20, len + 0.02), orangeMat);
+        sideOrange.position.set(xS, 1.28, 0);
+        car.add(sideOrange);
+
+        const sideSlate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.10, len + 0.02), blueGreyMat);
+        sideSlate.position.set(xS, 1.44, 0);
+        car.add(sideSlate);
+
+        [-5.6, 5.6].forEach((zD) => {
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.18, 1.22), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+          door.position.set(side * (w / 2 + 0.02), 2.14, zD);
+          door.userData = { baseZ: zD, slideDir: 1, side };
+          car.add(door);
+          if (registerDoors) trainDoorMeshes.push(door);
+        });
+
+        [-2.7, 0, 2.7].forEach((zW) => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.04, 2.15), winMat);
+          win.position.set(side * (w / 2 + 0.012), 2.72, zW);
+          car.add(win);
+        });
+      });
+
+      const under = new THREE.Mesh(new THREE.BoxGeometry(w - 0.42, 0.55, len - 1.4), darkSkirtMat);
+      under.position.y = 0.62;
+      car.add(under);
+
+      if (hasPanto) {
+        const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a1.position.set(0, 4.45, -3.2); a1.rotation.x = 0.55;
+        const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), pMat); a2.position.set(0, 4.95, -2.95); a2.rotation.x = -0.55;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.22), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+        shoe.position.set(0, 5.33, -2.7);
+        car.add(shoe, a1, a2);
       }
-      return g;
+
+      // Wajah kabin Tipe B sesuai foto kanan: bingkai sisi depan abu-biru, strip oranye vertikal di tepi samping, panel tengah bawah putih, skirt abu gelap
+      if (isFront || isBack) {
+        const dir = isFront ? 1 : -1;
+        const zF = dir * (len / 2 + 0.02);
+
+        // Bingkai muka penuh abu-biru gelap (sisi depan & dahi atas kabin)
+        const faceFrame = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 2.95, 0.34), blueGreyMat);
+        faceFrame.position.set(0, 2.48, zF + dir * 0.14);
+        car.add(faceFrame);
+
+        // Strip oranye vertikal tegas di TEPI SAMPING wajah depan (persis foto kanan)
+        [-1, 1].forEach((s) => {
+          const edgeStripe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.86, 0.36), orangeMat);
+          edgeStripe.position.set(s * (w / 2 - 0.03), 2.46, zF + dir * 0.14);
+          car.add(edgeStripe);
+        });
+
+        // Panel dada putih di bawah kaca kabin (diapit kolom samping abu-biru)
+        const whiteApron = new THREE.Mesh(new THREE.BoxGeometry(w - 0.44, 1.02, 0.12), whiteMat);
+        whiteApron.position.set(0, 1.56, zF + dir * 0.28);
+        car.add(whiteApron);
+
+        // Kaca depan lebar gelap + LED tujuan oranye di atas & bawah kaca
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(w - 0.48, 1.24, 0.10), winMat);
+        windshield.position.set(0, 2.88, zF + dir * 0.28);
+        car.add(windshield);
+
+        const ledTopTex = makeSignTexture('0108', '#090d16', '#f59e0b', 192, 64);
+        const ledTop = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.18), new THREE.MeshBasicMaterial({ map: ledTopTex }));
+        ledTop.position.set(0, 3.36, zF + dir * 0.34);
+        if (!isFront) ledTop.rotation.y = Math.PI;
+        car.add(ledTop);
+
+        const ledBotTex = makeSignTexture('BANDARA', '#090d16', '#f59e0b', 256, 64);
+        const ledBot = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.20), new THREE.MeshBasicMaterial({ map: ledBotTex }));
+        ledBot.position.set(0, 2.34, zF + dir * 0.34);
+        if (!isFront) ledBot.rotation.y = Math.PI;
+        car.add(ledBot);
+
+        // Tulisan generik bersih di panel putih (tanpa logo KAI mentah)
+        const badgeTex = makeSignTexture('BANDARA B', '#f8fafc', '#1e3a8a', 256, 96, 'AIRPORT RAILINK', '#f59e0b');
+        const frontBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.34), new THREE.MeshBasicMaterial({ map: badgeTex }));
+        frontBadge.position.set(0, 1.66, zF + dir * 0.35);
+        if (!isFront) frontBadge.rotation.y = Math.PI;
+        car.add(frontBadge);
+
+        // Cluster lampu segitiga/trapesium gelap di kiri-kanan panel putih + lampu sudut atas
+        const hlCol = isFront ? 0xfef08a : 0xef4444;
+        [-0.86, 0.86].forEach((xL) => {
+          const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.08), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+          cluster.position.set(xL, 1.54, zF + dir * 0.34);
+          car.add(cluster);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: hlCol }));
+          bulb.position.set(xL, 1.50, zF + dir * 0.39);
+          car.add(bulb);
+
+          const upperMarker = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: hlCol }));
+          upperMarker.position.set(xL * 1.12, 3.62, zF + dir * 0.32);
+          car.add(upperMarker);
+        });
+
+        // Skirt bawah ABU GELAP tegas + kopel mekanik abu logam terlihat di tengah
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.56, 0.48), darkSkirtMat);
+        skirt.position.set(0, 0.56, zF + dir * 0.18);
+        car.add(skirt);
+
+        const couplerMount = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.38), couplerMat);
+        couplerMount.position.set(0, 0.72, zF + dir * 0.36);
+        car.add(couplerMount);
+        const couplerHead = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.34), couplerMat);
+        couplerHead.position.set(0, 0.70, zF + dir * 0.62);
+        car.add(couplerHead);
+      }
+
+      return car;
     }
 
     function buildCC201Locomotive(withExhaust = false) {
@@ -2716,6 +2823,18 @@
       return g;
     }
 
+    function buildBandaraModel(stockKey = 'bandara_a', cars = 4) {
+      const g = new THREE.Group();
+      for (let i = 0; i < cars; i++) {
+        const c = stockKey === 'bandara_b'
+          ? buildBandaraCarB(i, cars, false)
+          : buildBandaraCarA(i, cars, false);
+        c.position.z = -i * 19.4;
+        g.add(c);
+      }
+      return g;
+    }
+
     function buildCC201TrainSimple() {
       const g = new THREE.Group();
       const loco = buildCC201Locomotive(false);
@@ -2728,7 +2847,17 @@
       return g;
     }
 
-    function buildPlayerTrain(route, stockKey) {
+    function buildRollingStockModel(stockKey) {
+      if (stockKey === 'cc201_k3') return buildCC201TrainSimple();
+      if (stockKey === 'bandara_a' || stockKey === 'bandara_b') {
+        const cars = TRAIN_SPECS[stockKey] ? TRAIN_SPECS[stockKey].cars : 4;
+        return buildBandaraModel(stockKey, cars);
+      }
+      return buildKRLModel(4);
+    }
+
+    // Fix B11: merakit kereta pemain sesuai stockKey ('krl_emu', 'bandara_a', 'bandara_b', 'cc201_k3')
+    function buildPlayerTrain(route, stockKey = route.rollingStock) {
       if (trainGroup) {
         disposeObject3D(trainGroup);
         trainGroup = null;
@@ -2740,24 +2869,9 @@
       trainDoorMeshes = [];
       exhaustParticles = [];
 
-      const activeStock = stockKey || route.rollingStock;
-      const spec = TRAIN_SPECS[activeStock];
+      const spec = TRAIN_SPECS[stockKey] || TRAIN_SPECS.krl_emu;
 
-      if (activeStock === 'bandara_a' || activeStock === 'bandara_b') {
-        for (let i = 0; i < spec.cars; i++) {
-          const car = buildAirportCar(activeStock, i, spec.cars, true);
-          car.userData = { offset: i * 19.5 + 9.3, wheelbase: 11.8 };
-          trainGroup.add(car);
-          trainCars.push(car);
-        }
-      } else if (spec.type === 'krl') {
-        for (let i = 0; i < spec.cars; i++) {
-          const car = buildKRLCar(i, spec.cars, true);
-          car.userData = { offset: i * 19.3 + 9.2, wheelbase: 11.6 };
-          trainGroup.add(car);
-          trainCars.push(car);
-        }
-      } else {
+      if (stockKey === 'cc201_k3') {
         const loco = buildCC201Locomotive(true);
         loco.userData = { offset: 7.8, wheelbase: 9.2 };
         trainGroup.add(loco);
@@ -2769,6 +2883,19 @@
           trainGroup.add(k3);
           trainCars.push(k3);
           off += 19.5;
+        }
+      } else {
+        const totalCars = spec.cars || 4;
+        const carStep = (stockKey === 'bandara_a' || stockKey === 'bandara_b') ? 19.5 : 19.3;
+        for (let i = 0; i < totalCars; i++) {
+          let car;
+          if (stockKey === 'bandara_a') car = buildBandaraCarA(i, totalCars, true);
+          else if (stockKey === 'bandara_b') car = buildBandaraCarB(i, totalCars, true);
+          else car = buildKRLCar(i, totalCars, true);
+
+          car.userData = { offset: i * carStep + 9.2, wheelbase: 11.8 };
+          trainGroup.add(car);
+          trainCars.push(car);
         }
       }
 
@@ -2791,80 +2918,85 @@
     }
 
     // =========================================================================
-    // MULTI-TRAIN AI + PERBAIKAN B11 (POOL AI TIDAK TERKUNCI PADA krl_emu)
+    // PILAR 4 + FIX B11: MULTI-TRAIN AI DENGAN POOL DINAMIS PER ROLLING STOCK
     // =========================================================================
     function initAITraffic(route) {
-      aiMeshPoolKRL.forEach((m) => disposeObject3D(m));
-      aiMeshPoolMerak.forEach((m) => disposeObject3D(m));
-      aiMeshPoolKRL = [];
-      aiMeshPoolMerak = [];
+      Object.values(aiMeshPools).forEach((arr) => arr.forEach((m) => disposeObject3D(m)));
+      aiMeshPools = {};
       aiTrains = [];
 
-      const isElectricLine = TRAIN_SPECS[route.rollingStock].type === 'krl';
-
-      // Perbaikan B11: pilih model pool AI berdasarkan jenis listrik/bandara, bukan hardcoded 'krl_emu'
-      for (let i = 0; i < 6; i++) {
-        let mesh;
-        if (!isElectricLine) {
-          mesh = buildCC201TrainSimple();
-        } else if (route.id === 'bandara') {
-          mesh = buildAirportModel(i % 2 === 0 ? 'bandara_a' : 'bandara_b', 4);
-        } else {
-          mesh = buildKRLModel(4);
+      // Fix B11: alokasikan Object Pool LOD0 sesuai jenis layanan (Bandara menampilkan Tipe A & Tipe B sekaligus!)
+      const poolStocks = route.id === 'bandara' ? ['bandara_a', 'bandara_b'] : [route.rollingStock];
+      poolStocks.forEach((sk) => {
+        const countPerStock = poolStocks.length > 1 ? 4 : 6;
+        aiMeshPools[sk] = [];
+        for (let i = 0; i < countPerStock; i++) {
+          const mesh = buildRollingStockModel(sk);
+          mesh.visible = false;
+          mesh.userData.inUse = false;
+          scene.add(mesh);
+          aiMeshPools[sk].push(mesh);
         }
-        mesh.visible = false;
-        scene.add(mesh);
-        if (isElectricLine) aiMeshPoolKRL.push(mesh);
-        else aiMeshPoolMerak.push(mesh);
-      }
+      });
 
+      const routeSpec = TRAIN_SPECS[route.rollingStock] || TRAIN_SPECS.krl_emu;
       let idCounter = 1;
+
       if (route.doubleTrack) {
-        for (let i = 0; i < 6; i++) {
-          const startD = 1150 + i * Math.max(450, Math.floor((route.length - 1500) / 6));
-          if (startD >= route.length - 250) continue;
+        const sameCount = Math.max(2, Math.min(6, Math.floor((route.length - 900) / 1400)));
+        const usableSpan = Math.max(1200, route.length - 1500);
+        for (let i = 0; i < sameCount; i++) {
+          const sk = poolStocks[i % poolStocks.length];
+          const startD = 1100 + i * Math.floor(usableSpan / sameCount);
           aiTrains.push({
-            id: `AI-${route.id === 'bandara' ? 'BND' : 'KRL'}-S${idCounter++}`,
+            id: `AI-${route.id.toUpperCase()}-S${idCounter++}`,
             scope: 'local_same',
-            type: 'krl',
-            dist: startD,
+            type: routeSpec.type,
+            stockKey: sk,
+            dist: Math.min(route.length - 200, startD),
             dir: 1,
             latOffset: 0,
-            speed: 14,
-            maxSpeed: route.id === 'bandara' ? 19.5 : 17.5,
+            speed: route.id === 'bandara' ? 16.5 : 14,
+            maxSpeed: route.id === 'bandara' ? 20 : 17.5,
             stoppedTimer: 0,
             lod: 1,
             mesh: null
           });
         }
-        for (let i = 0; i < 8; i++) {
-          const startD = 420 + i * Math.max(350, Math.floor((route.length - 550) / 8));
-          if (startD >= route.length - 120) continue;
+
+        const oppCount = Math.max(2, Math.min(8, Math.floor((route.length - 500) / 950)));
+        const oppSpan = Math.max(1000, route.length - 600);
+        for (let i = 0; i < oppCount; i++) {
+          const sk = poolStocks[(i + 1) % poolStocks.length];
           aiTrains.push({
-            id: `AI-${route.id === 'bandara' ? 'BND' : 'KRL'}-O${idCounter++}`,
+            id: `AI-${route.id.toUpperCase()}-O${idCounter++}`,
             scope: 'local_opp',
-            type: 'krl',
-            dist: startD,
+            type: routeSpec.type,
+            stockKey: sk,
+            dist: 420 + i * Math.floor(oppSpan / oppCount),
             dir: -1,
             latOffset: 4.6,
-            speed: 16.5,
-            maxSpeed: 18.5,
+            speed: route.id === 'bandara' ? 18.5 : 16.5,
+            maxSpeed: route.id === 'bandara' ? 21 : 18,
             stoppedTimer: 0,
             lod: 1,
             mesh: null
           });
         }
       } else {
-        for (let i = 0; i < 4; i++) {
+        // Rel Tunggal (Merak Diesel maupun Cabang Nambo KRL LAA!)
+        const sameCount = Math.max(1, Math.min(4, Math.floor((route.length - 1200) / 2100)));
+        for (let i = 0; i < sameCount; i++) {
           aiTrains.push({
-            id: `AI-MRK-S${idCounter++}`,
+            id: `AI-${route.id.toUpperCase()}-S${idCounter++}`,
             scope: 'local_same',
-            type: 'merak',
-            dist: 1800 + i * 2200,
+            type: routeSpec.type,
+            stockKey: route.rollingStock,
+            dist: Math.min(route.length - 240, 1450 + i * 2100),
             dir: 1,
             latOffset: 0,
-            speed: 11,
-            maxSpeed: 14.5,
+            speed: routeSpec.type === 'krl' ? 13 : 11,
+            maxSpeed: routeSpec.type === 'krl' ? 16 : 14.5,
             stoppedTimer: 0,
             lod: 1,
             mesh: null
@@ -2873,9 +3005,10 @@
         const sidingStations = route.stations.filter((s) => s.siding && !s.isStart && !s.isTerminal);
         sidingStations.forEach((st) => {
           aiTrains.push({
-            id: `AI-MRK-X${idCounter++}`,
+            id: `AI-${route.id.toUpperCase()}-X${idCounter++}`,
             scope: 'local_siding',
-            type: 'merak',
+            type: routeSpec.type,
+            stockKey: route.rollingStock,
             dist: st.dist - 15,
             dir: -1,
             latOffset: 4.6,
@@ -2888,19 +3021,21 @@
         });
       }
 
+      // Lengkapi hingga 24 Kereta AI aktif di jaringan (tanpa penguncian === 'krl_emu')
       const otherRoutes = Object.keys(OSM_DATASET.routes).filter((k) => k !== route.id);
-      while (aiTrains.length < 24) {
+      while (aiTrains.length < 24 && otherRoutes.length > 0) {
         const rk = otherRoutes[aiTrains.length % otherRoutes.length];
         const rObj = OSM_DATASET.routes[rk];
-        const rType = TRAIN_SPECS[rObj.rollingStock].type;
+        const rSpec = TRAIN_SPECS[rObj.rollingStock] || TRAIN_SPECS.krl_emu;
         aiTrains.push({
           id: `AI-NET-${rk.toUpperCase()}-${idCounter++}`,
           scope: 'network_bg',
-          type: rType,
+          type: rSpec.type,
+          stockKey: rObj.rollingStock,
           dist: Math.random() * rObj.length,
           routeLen: rObj.length,
           dir: aiTrains.length % 2 === 0 ? 1 : -1,
-          speed: rType === 'krl' ? 16 : 12.5,
+          speed: rSpec.type === 'krl' ? 16 : 12.5,
           maxSpeed: 17,
           stoppedTimer: 0,
           lod: 1,
@@ -3020,9 +3155,7 @@
         b.mG.color.setHex(b.state === 'green' ? 0x10ff70 : 0x082a16);
       }
 
-      // Perbaikan B11: pilih pool berdasarkan spec.type, bukan hardcoded 'krl_emu'
-      const pool = state.spec.type === 'krl' ? aiMeshPoolKRL : aiMeshPoolMerak;
-
+      // Fix B11: ambil pool mesh sesuai stockKey masing-masing kereta AI
       aiTrains.forEach((ai) => {
         if (ai.scope === 'network_bg') {
           ai.dist += ai.dir * ai.speed * dt;
@@ -3091,8 +3224,12 @@
           ai.dist -= ai.speed * dt;
           if (ai.dist < 80) {
             const safeD = findSafeRelocateDist(ai, route, route.length - 180, 0, 240);
-            if (safeD !== null) ai.dist = safeD;
-            else { ai.dist = 80; ai.speed = 0; }
+            if (safeD !== null) {
+              ai.dist = safeD;
+            } else {
+              ai.dist = 80;
+              ai.speed = 0;
+            }
           }
         } else if (ai.scope === 'local_siding') {
           const rel = state.dist - ai.dist;
@@ -3102,6 +3239,7 @@
         }
 
         const distToPlayer = Math.abs(ai.dist - state.dist);
+        const pool = aiMeshPools[ai.stockKey] || aiMeshPools[route.rollingStock] || [];
         if (distToPlayer <= 450) {
           ai.lod = 0;
           if (!ai.mesh) {
@@ -3159,7 +3297,7 @@
     }
 
     // =========================================================================
-    // CUACA, PENCAHAYAAN & PARTIKEL HUJAN
+    // CUACA, PENCAHAYAAN JAM SIBUK & PARTIKEL HUJAN
     // =========================================================================
     function buildRainSystem() {
       const cnt = 900;
@@ -3207,7 +3345,7 @@
     }
 
     // =========================================================================
-    // LOOP FISIKA UTAMA & LOGIKA STASIUN (TAHAP 3B: BEBAS PENALTI PASS/INACTIVE)
+    // LOOP FISIKA UTAMA, STASIUN (STOP / PASS / INACTIVE) & BOARDING
     // =========================================================================
     function updateSimulation(dt) {
       const route = state.route;
@@ -3340,47 +3478,21 @@
       announceTimer = setTimeout(() => el.classList.add('hidden'), 5200);
     }
 
-    // TAHAP 3B: Hapus penalti "melewati stasiun" untuk stasiun pass / inactive
+    // TAHAP 3B: Logika Stasiun dengan service: 'stop' | 'pass' | 'inactive' (Bebas penalti lewat untuk pass/inactive)
     function updateStationAndBoarding(dt) {
       const route = state.route;
       const st = route.stations[state.nextStationIdx];
       if (!st) return;
 
+      const svc = st.service || 'stop';
       const diff = st.dist - state.dist;
-      const isStopStation = st.service === 'stop';
-
-      // Jika stasiun bertipe 'pass' atau 'inactive': lewati langsung tanpa penalti & tanpa panel berhenti
-      if (!isStopStation) {
-        document.getElementById('hud-station-panel').classList.add('hidden');
-        if (diff < 180 && !state.stationAnnounced[state.nextStationIdx]) {
-          state.stationAnnounced[state.nextStationIdx] = true;
-          const tag = st.service === 'inactive' ? 'Tidak Aktif' : 'Tidak Berhenti';
-          showToast(`⏭️ Melintas langsung St. ${st.name} (${tag})`);
-        }
-        if (diff < -25 && !state.stationServiced[state.nextStationIdx]) {
-          state.stationServiced[state.nextStationIdx] = true;
-          if (state.nextStationIdx < route.stations.length - 1) state.nextStationIdx++;
-        }
-        return;
-      }
-
       const inZone = diff <= 28 && diff >= -22;
       const stopped = state.speed * 3.6 < 0.6;
 
-      if (diff < 280 && diff > 40 && !state.stationAnnounced[state.nextStationIdx]) {
-        state.stationAnnounced[state.nextStationIdx] = true;
-        showStationAnnouncement(st.name, !!st.isTerminal);
-      }
-
-      if (diff < -42 && !state.stationServiced[state.nextStationIdx] && !st.isTerminal) {
-        penalize(120, `⚠️ Melewati Stasiun ${st.name}! -120 Skor`);
-        state.stationServiced[state.nextStationIdx] = true;
-        if (state.nextStationIdx < route.stations.length - 1) state.nextStationIdx++;
-      }
-
+      // Tombol transit cepat di Rangkasbitung
       const atRangkas = route.stations.some((s) => s.hub === 'RANGKASBITUNG' && Math.abs(s.dist - state.dist) < 38);
       const swBtn = document.getElementById('btn-quick-switch');
-      if (atRangkas && stopped) {
+      if (atRangkas && stopped && (route.id === 'hijau' || route.id === 'merak')) {
         swBtn.classList.remove('hidden');
         swBtn.textContent = route.id === 'hijau'
           ? '🔄 Transit di Rangkasbitung: Ganti ke CC 201 + K3 (Merak)'
@@ -3390,6 +3502,45 @@
       }
 
       const panel = document.getElementById('hud-station-panel');
+
+      // Penanganan stasiun 'pass' (Tidak Berhenti: Gambir, Cipinang, Mampang, Pondok Rajeg, Gunung Putri)
+      // dan 'inactive' (Tidak Aktif: Rajawali) — TANPA penalti melewati stasiun!
+      if (svc !== 'stop') {
+        panel.classList.add('hidden');
+
+        if (diff < 240 && diff > 25 && !state.stationAnnounced[state.nextStationIdx]) {
+          state.stationAnnounced[state.nextStationIdx] = true;
+          showToast(svc === 'inactive'
+            ? `⏩ Mendekati eks-St. ${st.name} (Tidak Aktif — Lanjut Langsung)`
+            : `⏩ Mendekati St. ${st.name} (Tidak Berhenti — Lanjut Langsung)`);
+        }
+
+        if (diff < -12 && !state.stationServiced[state.nextStationIdx]) {
+          state.stationServiced[state.nextStationIdx] = true;
+          showToast(svc === 'inactive'
+            ? `✅ Melintasi eks-St. ${st.name} (Tidak Aktif • Tanpa Penalti)`
+            : `✅ Melintas langsung St. ${st.name} (Tidak Berhenti • Tanpa Penalti)`);
+          if (state.nextStationIdx < route.stations.length - 1) {
+            state.nextStationIdx++;
+            state.nextStationETA = state.elapsedTime + 75;
+          }
+        }
+        return;
+      }
+
+      // Pengumuman stasiun otomatis untuk stasiun berhenti ('stop') saat mendekat 280m
+      if (diff < 280 && diff > 40 && !state.stationAnnounced[state.nextStationIdx]) {
+        state.stationAnnounced[state.nextStationIdx] = true;
+        showStationAnnouncement(st.name, !!st.isTerminal);
+      }
+
+      // Cek terlewat stasiun HANYA untuk stasiun berstatus 'stop'
+      if (diff < -42 && !state.stationServiced[state.nextStationIdx] && !st.isTerminal) {
+        penalize(120, `⚠️ Melewati Stasiun ${st.name}! -120 Skor`);
+        state.stationServiced[state.nextStationIdx] = true;
+        if (state.nextStationIdx < route.stations.length - 1) state.nextStationIdx++;
+      }
+
       const statusEl = document.getElementById('hud-station-status');
       const accEl = document.getElementById('hud-stop-accuracy');
       const barEl = document.getElementById('hud-dwell-bar');
@@ -3513,7 +3664,7 @@
       if (state.routeKey === 'hijau' && !state.routeReversed) {
         icon.textContent = '🔄🚉';
         title.textContent = 'Transit di Stasiun Rangkasbitung!';
-        desc.textContent = 'Layanan KRL Jalur Hijau berakhir di Rangkasbitung. Penumpang melanjutkan perjalanan dengan Kereta Lokal Merak (CC 201 + 4 K3) di rel tunggal non-listrik.';
+        desc.textContent = 'Layanan KRL Jalur Hijau (19 stasiun LAA) berakhir di Rangkasbitung. Penumpang melanjutkan perjalanan dengan Kereta Lokal Merak (CC 201 + 4 K3) di rel tunggal non-listrik.';
         btn.textContent = '🚂 Lanjut Kemudikan CC 201 + K3 ke Merak';
         btn.onclick = () => startGame('merak', { reverse: false });
       } else if (state.routeKey === 'hijau' && state.routeReversed) {
@@ -3525,29 +3676,28 @@
       } else if (state.routeKey === 'merak') {
         icon.textContent = '🌊🏆';
         title.textContent = 'Tiba di Stasiun Pesisir Merak!';
-        desc.textContent = 'Dinas Kereta Lokal Merak (CC 201 + 4 K3) selesai. Peralihan kembali ke KRL Hijau dilakukan di hub Rangkasbitung.';
+        desc.textContent = 'Dinas Kereta Lokal Merak (CC 201 + 4 K3) selesai. Untuk kembali ke Jakarta via KRL Hijau, peralihan dilakukan di hub Rangkasbitung.';
         btn.textContent = '⚡ Transit Rangkasbitung: KRL Hijau → Tanah Abang';
         btn.onclick = () => startGame('hijau', { reverse: true });
       } else if (state.routeKey === 'bandara') {
         icon.textContent = '✈️🏆';
-        title.textContent = 'Tiba di Stasiun Bandara Soekarno-Hatta!';
-        desc.textContent = `Dinas ${state.spec.label} selesai dengan selamat di bawah kanopi rangka baja Soekarno-Hatta.`;
-        const altStock = state.activeRollingStock === 'bandara_a' ? 'bandara_b' : 'bandara_a';
-        btn.textContent = `✈️ Coba Rangkaian ${altStock === 'bandara_a' ? 'Tipe A' : 'Tipe B'}`;
-        btn.onclick = () => { setAirportStock(altStock); startGame('bandara', { rollingStock: altStock }); };
+        title.textContent = state.routeReversed ? 'Tiba di Hub Manggarai!' : 'Tiba di Stasiun Bandara Soekarno-Hatta!';
+        desc.textContent = `Dinas KA Ekspres Bandara (${state.spec.shortName}) melayani 5 stasiun ekspres selesai dengan mulus.`;
+        btn.textContent = state.routeReversed ? '✈️ Dinas Balik Manggarai → Bandara SHIA' : '✈️ Dinas Balik Bandara SHIA → Manggarai';
+        btn.onclick = () => startGame('bandara', { reverse: !state.routeReversed, rollingStock: state.rollingStockKey });
       } else {
         icon.textContent = '🏆⚡';
         title.textContent = `Dinas ${state.route.name} Selesai!`;
         desc.textContent = 'Seluruh stasiun berhasil dilayani dengan aman bersama kereta AI di jaringan Jabodetabek.';
-        btn.textContent = '✈️ Coba Rute Bandara Soekarno-Hatta';
-        btn.onclick = () => startGame('bandara', { rollingStock: state.selectedAirportStock });
+        btn.textContent = '⇄ Kemudikan Arah Sebaliknya';
+        btn.onclick = () => startGame(state.routeKey, { reverse: !state.routeReversed });
       }
 
       document.getElementById('finish-modal').classList.remove('hidden');
     }
 
     // =========================================================================
-    // KAMERA, TOAST & PEMBARUAN HUD
+    // KAMERA 3 MODE & PEMBARUAN HUD + DEBUG OVERLAY JUJUR
     // =========================================================================
     function updateCamera() {
       if (!trainCars.length) return;
@@ -3619,9 +3769,25 @@
       gEl.textContent = `${permil > 0 ? '+' : ''}${permil}‰`;
       gEl.className = state.grade > 0.005 ? 'font-mono-tech text-amber-300' : (state.grade < -0.005 ? 'font-mono-tech text-sky-300' : 'font-mono-tech text-white');
 
+      // Stasiun Berikutnya (menampilkan status Langsung / Nonaktif jika bukan 'stop')
       const st = state.route.stations[state.nextStationIdx] || state.route.stations[state.route.stations.length - 1];
-      const srvSuffix = st.service === 'pass' ? ' [Lewat]' : (st.service === 'inactive' ? ' [Nonaktif]' : '');
-      document.getElementById('hud-next-station').textContent = `${st.name}${srvSuffix}`;
+      const svc = st.service || 'stop';
+      const nextLbl = document.getElementById('hud-next-station-label');
+      const nextEl = document.getElementById('hud-next-station');
+      if (svc === 'pass') {
+        if (nextLbl) nextLbl.textContent = 'Lintas Langsung (Tanpa Berhenti)';
+        nextEl.textContent = `⏩ ${st.name}`;
+        nextEl.className = 'text-sm sm:text-base font-extrabold text-amber-300 truncate';
+      } else if (svc === 'inactive') {
+        if (nextLbl) nextLbl.textContent = 'Eks-Stasiun Tidak Aktif';
+        nextEl.textContent = `⏩ ${st.name}`;
+        nextEl.className = 'text-sm sm:text-base font-extrabold text-slate-300 truncate';
+      } else {
+        if (nextLbl) nextLbl.textContent = 'Stasiun Berikutnya';
+        nextEl.textContent = st.name;
+        nextEl.className = 'text-sm sm:text-base font-extrabold text-white truncate';
+      }
+
       const rem = Math.max(0, Math.round(st.dist - state.dist));
       document.getElementById('hud-station-dist').textContent = rem >= 1000 ? `${(rem / 1000).toFixed(2)} km` : `${rem} m`;
 
@@ -3671,8 +3837,8 @@
       if (state.debugOpen) {
         document.getElementById('dbg-fps').textContent = `${currentFPS} FPS`;
         document.getElementById('dbg-osm-ver').textContent = OSM_DATASET.version;
-        document.getElementById('dbg-osm-val').textContent = `${osmValidationReport.osmCount} OSM | ${osmValidationReport.approxCount} Approx (${osmValidationReport.boundaryCheck})`;
-        document.getElementById('dbg-osm-ovr').textContent = `${osmValidationReport.overridesApplied} Patch Manual`;
+        document.getElementById('dbg-osm-val').textContent = `${osmValidationReport.osmCount} OSM | ${osmValidationReport.approxCount} Approx (${osmValidationReport.connectivityGaps} Celah)`;
+        document.getElementById('dbg-osm-ovr').textContent = `${osmValidationReport.overridesApplied} Patch • ${osmValidationReport.boundaryCheck}`;
 
         if (renderer && renderer.info && renderer.info.memory) {
           document.getElementById('dbg-gpu-mem').textContent = `${renderer.info.memory.geometries} Geo | ${renderer.info.memory.textures} Tex`;
@@ -3695,7 +3861,7 @@
     }
 
     // =========================================================================
-    // KONTROL INTERAKTIF PEMAIN
+    // KONTROL INTERAKTIF PEMAIN & MENU DINAMIS 9 JALUR + PEMILIH RANGKAIAN BANDARA
     // =========================================================================
     function adjustThrottle(d) {
       if (!state.running) return;
@@ -3740,6 +3906,11 @@
       if (!state.running) return;
       audio.init();
       if (state.speed * 3.6 > 1.2) { showToast('⚠️ Hentikan kereta dulu sebelum membuka pintu!'); return; }
+      const nearPassSt = state.route.stations.find((s) => Math.abs(s.dist - state.dist) < 35 && s.service && s.service !== 'stop');
+      if (!state.doorsOpen && nearPassSt) {
+        showToast(`⚠️ St. ${nearPassSt.name} berstatus ${nearPassSt.service === 'inactive' ? 'Tidak Aktif' : 'Tidak Berhenti'}!`);
+        return;
+      }
       state.doorsOpen = !state.doorsOpen;
       if (state.doorsOpen) state.throttle = 0;
       audio.playBell('door');
@@ -3809,15 +3980,162 @@
     }
 
     function restartRoute() {
-      if (state.routeKey) startGame(state.routeKey, { reverse: state.routeReversed, rollingStock: state.activeRollingStock });
+      if (state.routeKey) startGame(state.routeKey, { reverse: state.routeReversed, rollingStock: state.rollingStockKey });
     }
 
     function openMenu() {
       state.running = false;
       audio.setHorn(false);
+      renderMenuRoutes();
       document.getElementById('finish-modal').classList.add('hidden');
       document.getElementById('game-hud').classList.add('hidden');
       document.getElementById('main-menu').classList.remove('hidden');
+    }
+
+    // TAHAP 4: Pemilih Rangkaian Bandara di Menu Utama (Tipe A vs Tipe B) + Preview Live
+    function selectBandaraStock(stockKey) {
+      if (!TRAIN_SPECS[stockKey]) return;
+      state.selectedBandaraStock = stockKey;
+      OSM_DATASET.routes.bandara.rollingStock = stockKey;
+      renderMenuRoutes();
+
+      // Jika sedang berada di menu latar 3D, perbarui pratinjau kereta Bandara secara langsung!
+      if (!state.running && scene) {
+        state.route = OSM_DATASET.routes.bandara;
+        state.spec = TRAIN_SPECS[stockKey];
+        buildWorld(state.route);
+        buildPlayerTrain(state.route, stockKey);
+      }
+    }
+
+    // TAHAP 3B + TAHAP 4: Render seluruh 9 jalur dari OSM_DATASET ke Menu Utama
+    function formatRouteStationMeta(route) {
+      const stops = route.stations.filter((s) => (s.service || 'stop') === 'stop').length;
+      const passes = route.stations.filter((s) => s.service === 'pass');
+      const inactives = route.stations.filter((s) => s.service === 'inactive');
+      const extra = [];
+      if (passes.length) extra.push(`${passes.map((s) => s.name).join(', ')}: tidak berhenti`);
+      if (inactives.length) extra.push(`${inactives.map((s) => s.name).join(', ')}: tidak aktif`);
+      return {
+        stops,
+        total: route.stations.length,
+        badge: passes.length || inactives.length ? `${stops} Stop (${route.stations.length} Titik)` : `${stops} Stasiun`,
+        notes: extra.join(' • ')
+      };
+    }
+
+    function renderMenuRoutes() {
+      const krlGrid = document.getElementById('menu-krl-grid');
+      const bandaraBox = document.getElementById('menu-bandara-box');
+      const merakBox = document.getElementById('menu-merak-box');
+      if (!krlGrid || !bandaraBox || !merakBox) return;
+
+      const krlKeys = ['hijau', 'merah', 'biru', 'kuning', 'cokelat', 'pink', 'nambo'];
+      krlGrid.innerHTML = krlKeys.map((rk) => {
+        const r = OSM_DATASET.routes[rk];
+        const meta = formatRouteStationMeta(r);
+        const first = r.stations[0].name;
+        const last = r.stations[r.stations.length - 1].name;
+        const sampleNames = r.stations.length <= 6
+          ? r.stations.map((s) => s.name).join(' • ')
+          : `${r.stations.slice(0, 3).map((s) => s.name).join(' • ')} • ... • ${r.stations.slice(-2).map((s) => s.name).join(' • ')}`;
+
+        return `
+          <div class="rounded-2xl p-3 bg-gradient-to-br ${r.cardTheme} border flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="px-2 py-0.5 rounded-md ${r.badgeClass} text-[10px] font-extrabold">${r.shortBadge}</span>
+                <span class="text-[10px] text-slate-200 font-mono-tech font-semibold">${meta.badge}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-white mt-1.5">${first} &rarr; ${last}</div>
+              <p class="text-[10px] text-slate-300 mt-0.5 leading-snug">${sampleNames}</p>
+              ${meta.notes ? `<div class="mt-1 text-[10px] text-amber-300 font-semibold">⏩ ${meta.notes}</div>` : ''}
+            </div>
+            <div class="mt-2.5 flex gap-1.5">
+              <button onclick="startGame('${rk}', { reverse: false })" class="btn-3d flex-1 py-1.5 px-2 rounded-xl ${r.btnClass} font-extrabold text-[11px] cursor-pointer">
+                ▶ Kemudikan
+              </button>
+              <button onclick="startGame('${rk}', { reverse: true })" class="btn-3d py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] cursor-pointer" title="Arah Sebaliknya (${last} → ${first})">
+                ⇄
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Seksi Bandara dengan Pemilih Rangkaian Tipe A & Tipe B
+      const rb = OSM_DATASET.routes.bandara;
+      const selStock = state.selectedBandaraStock;
+      const selSpec = TRAIN_SPECS[selStock];
+      const allBandaraSt = rb.stations.map((s) => s.name).join(' → ');
+      bandaraBox.innerHTML = `
+        <div class="rounded-2xl p-3.5 sm:p-4 bg-gradient-to-r ${rb.cardTheme} border flex flex-col gap-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md ${rb.badgeClass} text-[10px] font-extrabold">${rb.shortBadge}</span>
+                <span class="text-[10px] text-cyan-200 font-mono-tech font-bold">5 Stasiun [verifikasi] • Listrik LAA • Atap Baja Lengkung SHIA</span>
+              </div>
+              <div class="text-sm sm:text-base font-bold text-white mt-1">${allBandaraSt}</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">
+                Dipilih: <strong class="text-cyan-300">${selSpec.label}</strong> — ${selSpec.desc} • Maks ${selSpec.maxSpeedKmh} km/j • Kapasitas ${selSpec.capacity} penumpang.
+              </p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="startGame('bandara', { reverse: false, rollingStock: '${selStock}' })" class="btn-3d py-2.5 px-4 rounded-xl ${rb.btnClass} font-extrabold text-xs cursor-pointer">
+                ✈️ Kemudikan KA Bandara
+              </button>
+              <button onclick="startGame('bandara', { reverse: true, rollingStock: '${selStock}' })" class="btn-3d py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer" title="Bandara Soekarno-Hatta → Manggarai">
+                ⇄ Balik
+              </button>
+            </div>
+          </div>
+
+          <!-- Pilihan Rangkaian Bandara (Tipe A vs Tipe B) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-700/60">
+            <button onclick="selectBandaraStock('bandara_a')" class="text-left p-2.5 rounded-xl border transition cursor-pointer ${selStock === 'bandara_a' ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900/70 border-slate-700/70 text-slate-300 hover:bg-slate-800/80'}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold">🚄 Rangkaian Tipe A (Default)</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded ${selStock === 'bandara_a' ? 'bg-cyan-400 text-slate-950 font-extrabold' : 'bg-slate-800 text-slate-400'}">${selStock === 'bandara_a' ? 'AKTIF' : 'Pilih'}</span>
+              </div>
+              <div class="text-[10px] text-slate-300 mt-0.5">Putih bersih, strip oranye samping/pipi, skirt depan merah menyala &amp; kopel terbuka terlihat • 4 kereta [estimasi]</div>
+            </button>
+
+            <button onclick="selectBandaraStock('bandara_b')" class="text-left p-2.5 rounded-xl border transition cursor-pointer ${selStock === 'bandara_b' ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900/70 border-slate-700/70 text-slate-300 hover:bg-slate-800/80'}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold">🚆 Rangkaian Tipe B</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded ${selStock === 'bandara_b' ? 'bg-cyan-400 text-slate-950 font-extrabold' : 'bg-slate-800 text-slate-400'}">${selStock === 'bandara_b' ? 'AKTIF' : 'Pilih'}</span>
+              </div>
+              <div class="text-[10px] text-slate-300 mt-0.5">Putih dengan sisi depan abu-biru, strip oranye vertikal di tepi samping, LED oranye &amp; skirt abu gelap • 4 kereta [estimasi]</div>
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Seksi Kereta Lokal Merak (11 Stasiun, CC 201 + 4 K3)
+      const rm = OSM_DATASET.routes.merak;
+      merakBox.innerHTML = `
+        <div class="rounded-2xl p-3.5 sm:p-4 bg-gradient-to-r ${rm.cardTheme} border flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md ${rm.badgeClass} text-[10px] font-extrabold">LOKAL MERAK • CC 201 + 4 K3</span>
+              <span class="text-[10px] text-orange-300 font-mono-tech font-bold">11 Stasiun • Rel Tunggal + Siding • Non-LAA</span>
+            </div>
+            <div class="text-sm sm:text-base font-bold text-white mt-1">Rangkasbitung &rarr; Serang &rarr; Cilegon &rarr; Merak</div>
+            <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              ${rm.stations.map((s) => s.name).join(' • ')}. Throttle 0–8 bertingkat, jeda pipa rem udara 5.0 bar, massa berat.
+            </p>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="startGame('merak', { reverse: false })" class="btn-3d py-2.5 px-4 rounded-xl ${rm.btnClass} font-extrabold text-xs cursor-pointer">
+              🚂 Kemudikan CC 201 + K3
+            </button>
+            <button onclick="startGame('merak', { reverse: true })" class="btn-3d py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer" title="Merak → Rangkasbitung">
+              ⇄ Balik
+            </button>
+          </div>
+        </div>
+      `;
     }
 
     // =========================================================================
@@ -3826,16 +4144,16 @@
     function startGame(routeKey, options = {}) {
       audio.init();
       const baseRoute = OSM_DATASET.routes[routeKey];
-      state.routeReversed = !!options.reverse;
-      const route = prepareActiveRoute(baseRoute, state.routeReversed);
+      if (!baseRoute) return;
 
-      // Pilih rangkaian aktif (mendukung pilihan Tipe A / Tipe B pada rute Bandara)
-      const chosenStock = options.rollingStock || (routeKey === 'bandara' ? state.selectedAirportStock : route.rollingStock);
-      const spec = TRAIN_SPECS[chosenStock];
+      state.routeReversed = !!options.reverse;
+      const chosenStock = options.rollingStock || (routeKey === 'bandara' ? state.selectedBandaraStock : baseRoute.rollingStock);
+      const route = { ...prepareActiveRoute(baseRoute, state.routeReversed), rollingStock: chosenStock };
+      const spec = TRAIN_SPECS[chosenStock] || TRAIN_SPECS[baseRoute.rollingStock];
       activeCollisionPairs.clear();
 
       state.routeKey = routeKey;
-      state.activeRollingStock = chosenStock;
+      state.rollingStockKey = chosenStock;
       state.route = route;
       state.spec = spec;
       state.dist = route.stations[0].dist;
@@ -3890,7 +4208,7 @@
 
       state.running = true;
       updateHUD();
-      showToast(`🚆 Dinas ${route.name} dimulai dari St. ${route.stations[0].name}!`);
+      showToast(`🚆 Dinas ${route.name} (${spec.shortName}) dimulai dari St. ${route.stations[0].name}!`);
     }
 
     function bindInputs() {
@@ -3944,10 +4262,12 @@
       });
     }
 
+    // =========================================================================
+    // INISIALISASI ENGINE THREE.JS & ANIMATION LOOP
+    // =========================================================================
     function initEngine() {
       applyAndValidateOSMData();
-      renderKRLMenuCards();
-      setAirportStock('bandara_a');
+      renderMenuRoutes();
 
       const cont = document.getElementById('canvas-container');
       scene = new THREE.Scene();
@@ -3969,11 +4289,12 @@
       bindInputs();
       applyEnvironmentLighting();
 
-      // Pratinjau 3D latar belakang menu: Rute Bandara Tipe A di St. Bandara Soekarno-Hatta
+      // Pratinjau 3D latar menu: Stasiun Bandara Soekarno-Hatta (landmark atap rangka baja melengkung + Rangkaian Bandara)
       state.route = OSM_DATASET.routes.bandara;
-      state.spec = TRAIN_SPECS.bandara_a;
+      state.spec = TRAIN_SPECS[state.selectedBandaraStock];
+      state.dist = OSM_DATASET.routes.bandara.stations[4].dist - 6;
       buildWorld(state.route);
-      buildPlayerTrain(state.route, 'bandara_a');
+      buildPlayerTrain(state.route, state.selectedBandaraStock);
     }
 
     function animate() {
@@ -3993,8 +4314,8 @@
       } else if (trainCars.length > 0 && !state.finished) {
         const t = performance.now() * 0.00022;
         const p = trainCars[0].position;
-        camera.position.set(p.x + Math.sin(t) * 28, p.y + 10.5, p.z + Math.cos(t) * 28);
-        camera.lookAt(p.x, p.y + 2.5, p.z - 14);
+        camera.position.set(p.x + Math.sin(t) * 24, p.y + 8.2, p.z + Math.cos(t) * 24);
+        camera.lookAt(p.x - 1.5, p.y + 3.2, p.z - 12);
       }
 
       renderer.render(scene, camera);
